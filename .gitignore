@@ -19,7 +19,6 @@ __pycache__/
 .idea/
 
 # Data & artifacts
-data/
 datasets/
 docs/
 cache/
@@ -40,6 +39,8 @@ pretrained/
 remote/
 tmp/
 temp/
+*.csv
+*.parquet
 
 # ==================== Model Checkpoints ====================
 
@@ -84,7 +85,6 @@ hub/
 .DS_Store
 Thumbs.db
 desktop.ini
-*.csv
 
 # ==================== Secrets ====================
 
