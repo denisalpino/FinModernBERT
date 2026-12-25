@@ -61,3 +61,5 @@ ninja
 
 tqdm
 PyYAML
+selectolax
+ua_generator
