@@ -27,6 +27,15 @@
 </p>
 
 <p>
+  <a href="https://github.com/denisalpino/FinModernBERT/stargazers"><img src="https://img.shields.io/github/stars/denisalpino/FinModernBERT?style=flat-square&logo=github&label=Stars&color=1B4965" alt="GitHub Stars"></a>
+  <a href="https://github.com/denisalpino/FinModernBERT/network/members"><img src="https://img.shields.io/github/forks/denisalpino/FinModernBERT?style=flat-square&logo=github&label=Forks&color=475569" alt="GitHub Forks"></a>
+  <a href="https://github.com/denisalpino/FinModernBERT/commits"><img src="https://img.shields.io/github/last-commit/denisalpino/FinModernBERT?style=flat-square&label=Last%20Commit&color=475569" alt="Last Commit"></a>
+  <a href="https://github.com/denisalpino/FinModernBERT"><img src="https://hits.sh/github.com/denisalpino/FinModernBERT.svg?style=flat-square&label=Views&color=3F3789&labelColor=555555" alt="Repository Views"></a>
+  <a href="https://huggingface.co/denisalpino/FinModernBERT-embed"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhuggingface.co%2Fapi%2Fmodels%2Fdenisalpino%2FFinModernBERT-embed&query=%24.downloads&label=HF%20Downloads%20%2830d%29&color=FFD21E&logo=huggingface&logoColor=000&style=flat-square" alt="Hugging Face 30d Downloads"></a>
+  <a href="https://huggingface.co/denisalpino/FinModernBERT-embed"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhuggingface.co%2Fapi%2Fmodels%2Fdenisalpino%2FFinModernBERT-embed&query=%24.likes&label=HF%20Likes&color=9E1F32&logo=huggingface&logoColor=white&style=flat-square" alt="Hugging Face Likes"></a>
+</p>
+
+<p>
   <a href="#highlights">Highlights</a> ·
   <a href="#pipeline">Pipeline</a> ·
   <a href="#results">Results</a> ·
@@ -34,6 +43,7 @@
   <a href="#adapter-geometry">Geometry</a> ·
   <a href="#reproducibility">Reproduce</a> ·
   <a href="#limitations">Limitations</a> ·
+  <a href="#activity">Stats</a> ·
   <a href="#citation">Citation</a>
 </p>
 
@@ -329,6 +339,9 @@ FinModernBERT/
 │   ├── adawhite.py               # AdaWhiteConfig, EmbeddingPostProcessing, calibrate_for_task
 │   └── evaluator.py              # EvalConfig & FinMTEB runner
 ├── paper/preprint/               # Preprint LaTeX source, main.pdf & tracked figures/
+├── scripts/
+│   └── update_repo_stats.py      # Auto-generates themed telemetry SVGs
+├── assets/                       # Auto-updated stats.json & light/dark telemetry SVGs
 ├── requirements.txt              # Full CUDA 13 training & evaluation stack
 └── LICENSE                       # Apache License 2.0
 ```
@@ -343,6 +356,32 @@ FinModernBERT/
 1. **Tabular numerical QA in Retrieval:** Strong narrative news and filing retrieval (`TradeTheEventNews` `95.77`, `Apple10K` `87.38`, `FinanceBench` `73.04`) contrasts with weaker tabular numerical QA (`FinQARetrieval` `15.37`, `TATQARetrieval` `24.85`) because HTML tables were stripped during Stage 1 DOM cleaning.
 2. **Academic & narrow-taxonomy Clustering:** Operational/entity clustering is strong (`PiiClustering` `83.95`, `MInDS14En` `74.40`), while academic preprints (`FinanceArxiv`) and fine-grained complaint taxonomies favor larger 7B models.
 3. **Distillation & calibration scope:** Four of five `FinTAGCL` branches distill targets from frozen `Jasper-600M` (only `lora_sts` is teacher-free). Headline `65.52%` / `22.62%` figures use transductive `unlabeled_target` calibration; streaming single-query deployments should use the inductive `train_pool` protocol.
+
+---
+
+<a id="activity"></a>
+## Community & Live Stats
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/repo_stats_dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="assets/repo_stats_light.svg" />
+  <img alt="Live repository and Hugging Face model statistics" src="assets/repo_stats_light.svg" width="100%" />
+</picture>
+
+<details>
+<summary><b>Expand Star History</b></summary>
+
+<br/>
+
+<a href="https://www.star-history.com/#denisalpino/FinModernBERT&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=denisalpino/FinModernBERT&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=denisalpino/FinModernBERT&type=Date" />
+    <img alt="FinModernBERT Star History Chart" src="https://api.star-history.com/svg?repos=denisalpino/FinModernBERT&type=Date" width="100%" />
+  </picture>
+</a>
+
+</details>
 
 ---
 
