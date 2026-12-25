@@ -1,0 +1,44 @@
+[
+  {
+    "task": "MInDS14EnClustering",
+    "type": "Clustering",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 1791.39
+  },
+  {
+    "task": "ComplaintsClustering",
+    "type": "Clustering",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 13876.07
+  },
+  {
+    "task": "PiiClustering",
+    "type": "Clustering",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 3169.03
+  },
+  {
+    "task": "FinanceArxivS2SClustering",
+    "type": "Clustering",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 6325.07
+  },
+  {
+    "task": "FinanceArxivP2PClustering",
+    "type": "Clustering",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 6339.36
+  },
+  {
+    "task": "WikiCompany2IndustryClustering",
+    "type": "Clustering",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 695.94
+  }
+]

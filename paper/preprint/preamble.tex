@@ -1,0 +1,366 @@
+% ============================================================
+% 1. LANGUAGE AND FONTS (Two-Column arXiv Preprint Edition)
+% ============================================================
+
+\usepackage{cmap}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+
+% Crisp conference/journal typography: Linux Libertine + Biolinum + Inconsolata
+\usepackage{libertine}
+\usepackage[scaled=0.84]{zi4}
+
+
+% ============================================================
+% 2. PAGE LAYOUT, COLORS, AND TYPOGRAPHY
+% ============================================================
+
+\usepackage[
+    a4paper,
+    top=19mm,
+    bottom=20mm,
+    left=16mm,
+    right=16mm,
+    columnsep=6.5mm,
+    headheight=14pt,
+    headsep=6mm,
+    footskip=9mm
+]{geometry}
+
+\usepackage{placeins}
+\usepackage{dblfloatfix} % Better placement for two-column figure*/table*
+\usepackage[table]{xcolor}
+
+% Understated academic palette (colorblind-friendly)
+\definecolor{accent}{HTML}{1B365D}      % Deep navy
+\definecolor{accentsoft}{HTML}{2B5B84}  % Secondary slate blue
+\definecolor{subtlegray}{HTML}{F6F8FB}  % Cards & "Ours" row shading
+\definecolor{rulegray}{HTML}{D0D7E2}    % Hairlines & card borders
+\definecolor{orcidgreen}{HTML}{A6CE39}  % Official ORCID green
+\definecolor{gaincolor}{HTML}{1B6E4B}   % Muted emerald (+ delta)
+\definecolor{losscolor}{HTML}{A63A3A}   % Muted crimson (- delta)
+
+\usepackage[protrusion=true,expansion=true]{microtype}
+\emergencystretch=2em % Prevents overfull hboxes in narrow columns
+
+% Compact conference rhythm
+\linespread{1.03}
+\setlength{\parskip}{0pt}
+\clubpenalty=4000
+\widowpenalty=4000
+\displaywidowpenalty=4000
+
+% Float placement discipline (single- & double-column)
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\setcounter{dbltopnumber}{2}
+
+% Section headings (compact for two-column layout)
+\usepackage{titlesec}
+\titleformat{\section}
+    {\normalsize\bfseries\color{black}}{\textcolor{accent}{\thesection}}{0.6em}{}
+\titleformat{\subsection}
+    {\small\bfseries}{\textcolor{accent}{\thesubsection}}{0.55em}{}
+\titleformat{\subsubsection}
+    {\small\bfseries\itshape}{\thesubsubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.05em plus 0.2em minus 0.15em}{0.38em plus 0.08em}
+\titlespacing*{\subsection}{0pt}{0.80em plus 0.15em minus 0.1em}{0.25em plus 0.06em}
+\titlespacing*{\subsubsection}{0pt}{0.60em plus 0.1em minus 0.08em}{0.18em plus 0.05em}
+\titlespacing*{\paragraph}{0pt}{0.55em plus 0.1em minus 0.05em}{0.6em}
+
+% Running headers and footers
+\usepackage{fancyhdr}
+\newcommand{\shorttitle}{FinModernBERT: Single-Corpus Financial Embeddings}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{%
+    {\color{rulegray}\hrule width\headwidth height\headrulewidth\vskip-\headrulewidth}%
+}
+\fancyhead[L]{\scriptsize\color{black!60}\nouppercase{\leftmark}}
+\fancyhead[R]{\scriptsize\color{black!60}\textit{\shorttitle}}
+\fancyfoot[C]{\footnotesize\color{black!65}\thepage}
+
+\fancypagestyle{plain}{%
+    \fancyhf{}
+    \renewcommand{\headrulewidth}{0pt}
+    \fancyfoot[C]{\footnotesize\color{black!65}\thepage}
+}
+
+% Icons (ORCID, GitHub, HuggingFace/Models/Datasets)
+\usepackage{fontawesome5}
+
+\newcommand{\orcid}[1]{%
+    \hspace{0.2em}\href{https://orcid.org/#1}{\textcolor{orcidgreen}{\faOrcid}}%
+}
+\newcommand{\orcidfull}[1]{%
+    \href{https://orcid.org/#1}{\textcolor{orcidgreen}{\faOrcid}\hspace{0.3em}\texttt{#1}}%
+}
+
+% Polished Abstract Card & Compact Single-Column Takeaway Box
+\usepackage[skins]{tcolorbox}
+
+\renewenvironment{abstract}{%
+    \begin{tcolorbox}[
+        enhanced,
+        colback=subtlegray,
+        colframe=rulegray,
+        borderline west={2.2pt}{0pt}{accent},
+        boxrule=0.45pt,
+        arc=2.5pt,
+        left=10pt,
+        right=10pt,
+        top=7pt,
+        bottom=7pt,
+        before skip=0.2em,
+        after skip=0.7em
+    ]
+    \noindent\textbf{\textcolor{accent}{Abstract}}\par\vspace{0.25em}
+    \small
+}{%
+    \end{tcolorbox}
+}
+
+% Safe keywords block (place inside \begin{abstract} ... \end{abstract})
+\providecommand{\keywords}[1]{}
+\renewcommand{\keywords}[1]{%
+    \par\vspace{0.45em}%
+    {\offinterlineskip\noindent\textcolor{rulegray}{\rule{\linewidth}{0.4pt}}\par}%
+    \vspace{0.4em}%
+    \noindent{\scriptsize\textbf{\textcolor{accent}{Keywords:}}\hspace{0.35em}\textcolor{black!80}{#1}}%
+}
+
+% Compact RQ takeaway box (tuned for narrow two-column width)
+\newcommand{\takeaway}[2]{%
+    \begin{tcolorbox}[
+        enhanced,
+        colback=subtlegray,
+        colframe=rulegray,
+        borderline west={1.8pt}{0pt}{accent},
+        boxrule=0.35pt,
+        arc=2pt,
+        left=6pt,
+        right=6pt,
+        top=3.5pt,
+        bottom=3.5pt,
+        before skip=4.5pt,
+        after skip=5.5pt
+    ]
+    \footnotesize\textbf{\textcolor{accent}{Takeaway (#1):}}\hspace{0.3em}#2
+    \end{tcolorbox}
+}
+
+
+% ============================================================
+% 3. MATHEMATICS AND PAPER NOTATION
+% ============================================================
+
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage[libertine,vvarbb]{newtxmath}
+\usepackage{bm}
+
+\DeclareMathOperator{\argmin}{arg\,min}
+\DeclareMathOperator{\argmax}{arg\,max}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Corr}{Corr}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\softplus}{softplus}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\PP}{\mathbb{P}}
+
+\DeclarePairedDelimiter{\norm}{\lVert}{\rVert}
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}
+
+% Paper-specific semantic macros
+\newcommand{\model}[1]{\textsf{#1}}
+\newcommand{\method}[1]{\textsc{#1}}
+\newcommand{\adapter}[1]{{\footnotesize\ttfamily #1}}
+
+% Concise sequential equation numbering (1), (2), ... (standard for conference preprints)
+% Use \numberwithin{equation}{section} in Appendix if preferred.
+
+
+% ============================================================
+% 4. THEOREMS AND DEFINITIONS
+% ============================================================
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+
+% ============================================================
+% 5. FIGURES, TABLES, TIKZ, AND ALGORITHMS
+% ============================================================
+
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+
+\captionsetup{
+    font=footnotesize,
+    labelfont={bf,color=accent},
+    labelsep=period,
+    skip=4.5pt
+}
+\captionsetup[table]{position=top}
+\captionsetup[figure]{position=bottom}
+
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+
+% Table helpers
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\oursrow}{\rowcolor{subtlegray}}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\second}[1]{\underline{#1}}
+\newcommand{\gain}[1]{{\scriptsize\textcolor{gaincolor}{\hspace{0.15em}(#1)}}}
+\newcommand{\loss}[1]{{\scriptsize\textcolor{losscolor}{\hspace{0.15em}(#1)}}}
+\newcommand{\tabgroup}[2]{%
+    \addlinespace[3pt]
+    \multicolumn{#1}{@{}l}{\scriptsize\bfseries\textsc{\textcolor{accent}{#2}}}\\
+    \addlinespace[1.2pt]
+}
+
+\renewcommand{\arraystretch}{1.12}
+
+\usepackage{siunitx}
+\sisetup{
+    detect-all,
+    per-mode=symbol
+}
+
+% Algorithms (loaded before hyperref/cleveref)
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\captionsetup[algorithm]{
+    font=footnotesize,
+    labelfont={bf,color=accent},
+    labelsep=period
+}
+\algrenewcommand\algorithmiccomment[1]{%
+    \hfill{\scriptsize\color{black!55}\(\triangleright\)\hspace{0.25em}#1}%
+}
+
+\graphicspath{{figures/}}
+
+
+% ============================================================
+% 6. LISTS (Compact for Two-Column)
+% ============================================================
+
+\usepackage{enumitem}
+
+\setlist[itemize]{
+    leftmargin=1.15em,
+    itemsep=1.5pt,
+    topsep=2.5pt,
+    parsep=0pt
+}
+\setlist[enumerate]{
+    leftmargin=1.35em,
+    itemsep=1.5pt,
+    topsep=2.5pt,
+    parsep=0pt
+}
+
+
+% ============================================================
+% 7. BIBLIOGRAPHY
+% ============================================================
+
+\usepackage{csquotes}
+
+\usepackage[
+  backend=biber,
+  style=numeric-comp,  % [3-8] и сортировка номеров внутри \cite{}
+  sorting=nyt,         % алфавитный порядок: Name -> Year -> Title
+  sortcites=true,
+  maxbibnames=6,       % единообразие: до 6 авторов вместо смеси 1/3/всех
+  minbibnames=3,
+  giveninits=true,     % единый формат инициалов (Y. Tang)
+  isbn=false,          % убирает ISBN, который есть лишь у 3 записей
+  eprint=true,
+  doi=true,
+  url=true
+]{biblatex}
+
+\addbibresource{bibliography.bib}
+\appto{\bibsetup}{\raggedright\footnotesize}
+\setlength{\bibitemsep}{1.5pt}
+
+
+% ============================================================
+% 8. HYPERLINKS, BOOKMARKS, AND CROSS-REFERENCES
+% ============================================================
+
+\usepackage[
+    colorlinks=true,
+    linkcolor=accent,
+    citecolor=accentsoft,
+    urlcolor=accent,
+    bookmarksnumbered,
+    pdftitle={FinModernBERT: Single-Corpus Financial Embeddings via LoRA-DAPT, Multi-Adapter Contrastive Learning, and Adaptive Whitening},
+    pdfauthor={Denis Tomin},
+    pdfkeywords={Financial NLP, Sentence Embeddings, Domain-Adaptive Pre-Training, LoRA, Contrastive Learning, Adaptive ZCA Whitening, FinMTEB}
+]{hyperref}
+
+\usepackage{bookmark}
+
+\usepackage[
+    nameinlink,
+    noabbrev
+]{cleveref}
+
+
+% ============================================================
+% 9. TITLE BLOCK HELPERS & SPECIAL SECTIONS
+% ============================================================
+
+% Resource pill helper for the title block
+\newcommand{\reslink}[3]{%
+    \href{#2}{\textcolor{accent}{#1}\hspace{0.3em}\textcolor{black!85}{\textsf{\footnotesize #3}}}%
+}
+
+% Unnumbered section included in ToC and running headers
+\newcommand{\specialsection}[1]{%
+    \section*{#1}%
+    \markboth{#1}{#1}%
+    \phantomsection
+    \addcontentsline{toc}{section}{#1}%
+}
+
+% ============================================================
+% END OF PREAMBLE
+% ============================================================

@@ -1,0 +1,65 @@
+\section{Evaluation Environment and FinMTEB Inventory}
+\label{app:setup_details}
+
+This appendix documents the hardware/software environments across training and evaluation stages, the verification invariants enforced in our evaluation harness, and the complete list of 35 English FinMTEB datasets (\Cref{sec:setup}).
+
+\paragraph{Hardware and Software Stack.}
+\Cref{tab:env_stack} records the environments used for \method{LoRA-DAPT} and for \method{FinTAGCL} / FinMTEB evaluation on our single NVIDIA GeForce RTX 5070 Ti (\SI{16}{\giga\byte} VRAM, compute capability \texttt{sm\_120}). Because Blackwell \texttt{sm\_120} targets CUDA~13, \texttt{flash-attn 2.8.3.post2} for the contrastive/evaluation stack was compiled from source with \texttt{-std=c++20} and \texttt{FLASH\_ATTN\_CUDA\_ARCHS=120}.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Hardware and software specifications for the \method{LoRA-DAPT} and \method{FinTAGCL} / FinMTEB evaluation environments.}
+\label{tab:env_stack}
+\begin{tabularx}{\textwidth}{@{} l >{\hsize=0.95\hsize}L >{\hsize=1.05\hsize}L @{}}
+\toprule
+\textbf{Component} & \textbf{\method{LoRA-DAPT} Stage} & \textbf{\method{FinTAGCL} \& FinMTEB Evaluation} \\
+\midrule
+\textbf{Hardware} & 1$\times$ NVIDIA RTX 5070 Ti (\SI{16}{\giga\byte}, \texttt{sm\_120}) & 1$\times$ NVIDIA RTX 5070 Ti (\SI{16}{\giga\byte}, \texttt{sm\_120}) \\
+\textbf{Core Runtime} & Python 3.10.22, PyTorch 2.14.1+cu130, CUDA 13.0 & Python 3.10.22, PyTorch 2.14.1 (\texttt{cu130}/\texttt{cu132}), \texttt{torchvision} 0.29.1, CUDA 13.0 \\
+\textbf{HF Stack} & \texttt{transformers} 4.48.3, \texttt{peft} 0.14.0, \texttt{accelerate} 1.2.1, \texttt{datasets} 4.8.5, \texttt{tokenizers} 0.21.4 & \texttt{transformers} $\ge$ 5.0.0, \texttt{peft} 0.14.0, \texttt{accelerate}, \texttt{datasets}, \texttt{tokenizers}, \texttt{einops}, \texttt{sentence-transformers} \\
+\textbf{Attention \& Precision} & \texttt{flash-attn} 2.8.4; \texttt{BF16}; TF32 (\texttt{cuDNN}=True, \texttt{matmul}=False) & \texttt{flash-attn} 2.8.3.post2 (\texttt{sm\_120}, C++20); \texttt{BF16} encoder + \texttt{FP32} pooling/post-proc \\
+\textbf{Graph, Data \& Eval} & \texttt{Polars} (streaming corpus cleaning) & \texttt{faiss-gpu-cuvs} 1.16.1, \texttt{cuml-cu13} 26.10.0, \texttt{numpy} 2.4.3, \texttt{finance\_mteb} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Evaluation Harness Safeguards.}
+To rule out silent adapter-loading errors, precision drift, or cross-task state leakage, our evaluation harness enforces four runtime invariants:
+\begin{enumerate}
+    \item \textbf{FP32 long-context pooling.} A custom \texttt{FP32Pooling} module casts token embeddings and attention masks to \texttt{FP32} before masked mean accumulation (clamping the denominator at $10^{-9}$), preventing \texttt{BF16} summation drift on 8,192-token filings.
+    \item \textbf{Verified PEFT merging.} When loading \model{FinModernBERT-\allowbreak base} from adapter weights, \texttt{load\_and\_merge\_peft\_safely} matches all 88 linear-layer \method{LoRA} tensors by canonical suffix with an exact-count assertion, merges via \texttt{merge\_and\_unload()}, and asserts a strictly non-zero update ($\|\Delta W_{\texttt{layer0.Wqkv}}\|_2 > 10^{-6}$).
+    \item \textbf{Synchronized adapter/calibration state.} \texttt{MultiAdapterSentenceTransformer} loads all five \method{FinTAGCL} adapters with exact key assertions, switches adapters strictly from \texttt{task.metadata.type}, synchronizes the corresponding \texttt{EmbeddingPostProcessing} profile prior to \texttt{calibrate\_for\_task}, and releases host/CUDA memory (\texttt{gc.collect()} and \texttt{torch.cuda.empty\_cache()}) after every task.
+    \item \textbf{Dataset cache compatibility.} A lightweight wrapper around \texttt{datasets.load\_dataset} resolves multi-configuration Hugging Face cache errors in \texttt{finance\_mteb} by supplying \texttt{name="default"} when omitted.
+\end{enumerate}
+
+\paragraph{Complete FinMTEB Dataset Inventory.}
+\Cref{tab:finmteb_datasets} enumerates all 35 English datasets evaluated across the seven FinMTEB categories.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Complete inventory of the 35 English FinMTEB datasets grouped by task category.}
+\label{tab:finmteb_datasets}
+\begin{tabularx}{\textwidth}{@{} l c L @{}}
+\toprule
+\textbf{Category} & \textbf{Count} & \textbf{FinMTEB Datasets} \\
+\midrule
+\textbf{Retrieval} & 10 & \texttt{Apple10KRetrieval}, \texttt{FinanceBenchRetrieval}, \texttt{FinQARetrieval}, \texttt{FiQA2018Retrieval}, \texttt{HC3Retrieval}, \texttt{TATQARetrieval}, \texttt{TheGoldmanEnRetrieval}, \texttt{TradeTheEventEncyclopediaRetrieval}, \texttt{TradeTheEventNewsRetrieval}, \texttt{USNewsRetrieval} \\
+\addlinespace[2pt]
+\textbf{Classification} & 8 & \texttt{ESGClassification}, \texttt{FinancialFraudClassification}, \texttt{FinancialPhraseBankClassification}, \texttt{FinSentClassification}, \texttt{FiQAClassification}, \texttt{FLSClassification}, \texttt{FOMCClassification}, \texttt{SemEva2017Classification} \\
+\addlinespace[2pt]
+\textbf{Clustering} & 6 & \texttt{ComplaintsClustering}, \texttt{FinanceArxivP2PClustering}, \texttt{FinanceArxivS2SClustering}, \texttt{MInDS14EnClustering}, \texttt{PiiClustering}, \texttt{WikiCompany2IndustryClustering} \\
+\addlinespace[2pt]
+\textbf{Reranking} & 3 & \texttt{FinFactReranking}, \texttt{FiQA2018Reranking}, \texttt{HC3Reranking} \\
+\addlinespace[2pt]
+\textbf{Summarization} & 3 & \texttt{Ectsum}, \texttt{FINDsum}, \texttt{FNS2022sum} \\
+\addlinespace[2pt]
+\textbf{PairClassification} & 3 & \texttt{HeadlineACPairClassification}, \texttt{HeadlinePDDPairClassification}, \texttt{HeadlinePDUPairClassification} \\
+\addlinespace[2pt]
+\textbf{STS} & 2 & \texttt{FINAL}, \texttt{FinSTS} \\
+\bottomrule
+\end{tabularx}
+\end{table}

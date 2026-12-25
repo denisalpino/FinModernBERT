@@ -1,0 +1,627 @@
+% === === === === === === === === === === === === === === === === === === === === %
+%                                     Models                                      %
+% === === === === === === === === === === === === === === === === === === === === %
+
+% ModernBERT model
+@misc{Warner2024ModernBERT,
+   abstract = {Encoder-only transformer models such as BERT offer a great performance-size tradeoff for retrieval and classification tasks with respect to larger decoder-only models. Despite being the workhorse of numerous production pipelines, there have been limited Pareto improvements to BERT since its release. In this paper, we introduce ModernBERT, bringing modern model optimizations to encoder-only models and representing a major Pareto improvement over older encoders. Trained on 2 trillion tokens with a native 8192 sequence length, ModernBERT models exhibit state-of-the-art results on a large pool of evaluations encompassing diverse classification tasks and both single and multi-vector retrieval on different domains (including code). In addition to strong downstream performance, ModernBERT is also the most speed and memory efficient encoder and is designed for inference on common GPUs.},
+   author = {Benjamin Warner and Antoine Chaffin and Benjamin Clavié and Orion Weller and Oskar Hallström and Said Taghadouini and Alexis Gallagher and Raja Biswas and Faisal Ladhak and Tom Aarsen and Nathan Cooper and Griffin Adams and Jeremy Howard and Iacopo Poli},
+   month = {12},
+   title = {Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference},
+   url = {http://arxiv.org/abs/2412.13663},
+   year = {2024}
+}
+
+% BERT model
+@inproceedings{devlin2019BERT,
+  title={Bert: Pre-training of deep bidirectional transformers for language understanding},
+  author={Devlin, Jacob and Chang, Ming-Wei and Lee, Kenton and Toutanova, Kristina},
+  booktitle={Proceedings of the 2019 conference of the North American chapter of the association for computational linguistics: human language technologies, volume 1 (long and short papers)},
+  pages={4171--4186},
+  year={2019}
+}
+
+% NV-Embed
+@inproceedings{lee2025nv,
+  title={Nv-embed: Improved techniques for training llms as generalist embedding models},
+  author={Lee, Chankyu and Roy, Rajarshi and Xu, Mengyao and Raiman, Jonathan and Shoeybi, Mohammad and Catanzaro, Bryan and Ping, Wei},
+  booktitle={International Conference on Learning Representations},
+  volume={2025},
+  pages={79310--79333},
+  year={2025}
+}
+% NV-Retriever
+@article{moreira2024nv,
+  title={Nv-retriever: Improving text embedding models with effective hard-negative mining},
+  author={Moreira, Gabriel de Souza P and Osmulski, Radek and Xu, Mengyao and Ak, Ronay and Schifferer, Benedikt and Oldridge, Even},
+  journal={arXiv preprint arXiv:2407.15831},
+  year={2024}
+}
+
+% E5
+@misc{wang2024textembeddingsweaklysupervisedcontrastive,
+  title={Text Embeddings by Weakly-Supervised Contrastive Pre-training},
+  author={Liang Wang and Nan Yang and Xiaolong Huang and Binxing Jiao and Linjun Yang and Daxin Jiang and Rangan Majumder and Furu Wei},
+  year={2024},
+  eprint={2212.03533},
+  archivePrefix={arXiv},
+  primaryClass={cs.CL},
+  url={https://arxiv.org/abs/2212.03533},
+}
+
+% GTE
+@inproceedings{zhang2024mgte,
+  title={mGTE: Generalized Long-Context Text Representation and Reranking Models for Multilingual Text Retrieval},
+  author={Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Wen and Dai, Ziqi and Tang, Jialong and Lin, Huan and Yang, Baosong and Xie, Pengjun and Huang, Fei and others},
+  booktitle={Proceedings of the 2024 Conference on Empirical Methods in Natural Language Processing: Industry Track},
+  pages={1393--1412},
+  year={2024}
+}
+
+% GTE
+@article{li2023towards,
+  title={Towards general text embeddings with multi-stage contrastive learning},
+  author={Li, Zehan and Zhang, Xin and Zhang, Yanzhao and Long, Dingkun and Xie, Pengjun and Zhang, Meishan},
+  journal={arXiv preprint arXiv:2308.03281},
+  year={2023}
+}
+
+% BGE-M3
+@inproceedings{chen2024bgem3,
+  title={M3-embedding: Multi-linguality, multi-functionality, multi-granularity text embeddings through self-knowledge distillation},
+  author={Chen, Jianlyu and Xiao, Shitao and Zhang, Peitian and Luo, Kun and Lian, Defu and Liu, Zheng},
+  booktitle={Findings of the association for computational linguistics: ACL 2024},
+  pages={2318--2335},
+  year={2024}
+}
+
+% BGE
+@inproceedings{xiao2024bge,
+  title = {C-Pack: Packed Resources For General Chinese Embeddings},
+  author = {Xiao, Shitao and others},
+  booktitle = {SIGIR},
+  year = {2024},
+  pages = {641--649}
+}
+
+% Jina v3
+@article{sturua2024jina,
+  title={jina-embeddings-v3: Multilingual embeddings with task lora},
+  author={Sturua, Saba and Mohr, Isabelle and Akram, Mohammad Kalim and G{\"u}nther, Michael and Wang, Bo and Krimmel, Markus and Wang, Feng and Mastrapas, Georgios and Koukounas, Andreas and Wang, Nan and others},
+  journal={arXiv preprint arXiv:2409.10173},
+  year={2024}
+}
+
+% Jina v5
+@inproceedings{jinav5,
+  title = {jina-embeddings-v5-text: Compact and Robust Text Embedding Models using Task-Targeted Distillation},
+  author = {Akram, Mohammad Kalim and others},
+  booktitle = {SIGIR},
+  pages = {4454--4458},
+  year = {2026}
+}
+
+
+
+% Qwen3
+@article{zhang2025qwen3,
+  title={Qwen3 embedding: Advancing text embedding and reranking through foundation models},
+  author={Zhang, Yanzhao and Li, Mingxin and Long, Dingkun and Zhang, Xin and Lin, Huan and Yang, Baosong and Xie, Pengjun and Yang, An and Liu, Dayiheng and Lin, Junyang and others},
+  journal={arXiv preprint arXiv:2506.05176},
+  year={2025}
+}
+
+% FinMTEB & E5
+@inproceedings{tang-yang-2025-finmteb,
+    title = "{F}in{MTEB}: Finance Massive Text Embedding Benchmark",
+    author = "Tang, Yixuan  and
+      Yang, Yi",
+    editor = "Christodoulopoulos, Christos  and
+      Chakraborty, Tanmoy  and
+      Rose, Carolyn  and
+      Peng, Violet",
+    booktitle = "Proceedings of the 2025 Conference on Empirical Methods in Natural Language Processing",
+    month = nov,
+    year = "2025",
+    address = "Suzhou, China",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2025.emnlp-main.179/",
+    doi = "10.18653/v1/2025.emnlp-main.179",
+    pages = "3620--3638",
+    ISBN = "979-8-89176-332-6",
+    abstract = "The efficacy of text embedding models in representing and retrieving information is crucial for many NLP applications, with performance significantly advanced by Large Language Models (LLMs). Despite this progress, existing benchmarks predominantly use general-purpose datasets, inadequately addressing the nuanced requirements of specialized domains like finance. To bridge this gap, we introduce the Finance Massive Text Embedding Benchmark (FinMTEB), a comprehensive evaluation suite specifically designed for the financial domain. FinMTEB encompasses 64 datasets across 7 task types, including classification, clustering, retrieval, pair classification, reranking, summarization, and semantic textual similarity (STS) in English and Chinese. Alongside this benchmark, we introduce Fin-E5, a state-of-the-art finance-adapted embedding model, ranking first on FinMTEB. Fin-E5 is developed by fine-tuning e5-Mistral-7B-Instruct on a novel persona-based synthetic dataset tailored for diverse financial embedding tasks. Evaluating 15 prominent embedding models on FinMTEB, we derive three key findings: (1) domain-specific models, including our Fin-E5, significantly outperform general-purpose models; (2) performance on general benchmarks is a poor predictor of success on financial tasks; and (3) surprisingly, traditional Bag-of-Words (BoW) models surpass dense embedding models on financial STS tasks. This work provides a robust benchmark for financial NLP and offers actionable insights for developing future domain-adapted embedding solutions. Both FinMTEB and Fin-E5 will be open-sourced for the research community."
+}
+
+@misc{finmodernbert_large,
+  title  = {{FinModernBERT-large-DAPT} and {FinModernBERT-embed-large-v1}},
+  author = {{Batuhan Bayraktar}},
+  year   = {2026},
+  url    = {https://huggingface.co/BatuhanECB/FinModernBERT-embed-large-v1}
+}
+
+% Jasper
+@misc{jasper_600m,
+  title={Jasper-Token-Compression-600M Technical Report},
+  author={Dun Zhang and Ziyang Zeng and Yudong Zhou and Shuyang Lu},
+  year={2025},
+  eprint={2511.14405},
+  archivePrefix={arXiv},
+  primaryClass={cs.IR},
+  url={https://arxiv.org/abs/2511.14405}
+}
+
+% FinBERT
+@article{huang2023finbert,
+  title={FinBERT: A large language model for extracting information from financial text},
+  author={Huang, Allen H and Wang, Hui and Yang, Yi},
+  journal={Contemporary Accounting Research},
+  volume={40},
+  number={2},
+  pages={806--841},
+  year={2023},
+  publisher={Wiley Online Library}
+}
+
+% FinBERT
+@article{araci2019finbert,
+  title={Finbert: Financial sentiment analysis with pre-trained language models},
+  author={Araci, Dogu},
+  journal={arXiv preprint arXiv:1908.10063},
+  year={2019}
+}
+
+% BloomgergGPT
+@article{wu2023bloomberggpt,
+  title = {{BloombergGPT}: A Large Language Model for Finance},
+  author = {Wu, Shijie and Irsoy, Ozan and Lu, Steven and Dabravolski, Vadim and Dredze, Mark and Gehrmann, Sebastian and Kambadur, Prabhanjan and Rosenberg, David and Mann, Gideon},
+  journal = {arXiv preprint arXiv:2303.17564},
+  year = {2023},
+  url = {https://arxiv.org}
+}
+
+
+% FinGPT
+@article{yang2023fingpt,
+  title = {FinGPT: Open-Source Financial Large Language Models},
+  author = {Yang, Hongyang and Liu, Xiao-Yang and Wang, Christina Dan},
+  journal = {arXiv preprint arXiv:2306.06031},
+  year = {2023},
+  url = {https://arxiv.org/abs/2306.06031}
+}
+
+% FLANG
+@inproceedings{shah2022flang,
+  title = {When FLUE Meets FLANG: Benchmarks and Large Pretrained Language Model for Financial Domain},
+  author = {Shah, Raj and others},
+  booktitle = {Proceedings of EMNLP},
+  year = {2022},
+  pages = {2322--2335}
+}
+
+% FiNER
+@inproceedings{loukas2022secbert,
+  title = {FiNER: Financial Numeric Entity Recognition for XBRL Tagging},
+  author = {Loukas, Lefteris and others},
+  booktitle = {Proceedings of ACL 2022},
+  year = {2022}
+}
+
+% INSTRUCTOR
+@inproceedings{su2023instructor,
+  title={One embedder, any task: Instruction-finetuned text embeddings},
+  author={Su, Hongjin and Shi, Weijia and Kasai, Jungo and Wang, Yizhong and Hu, Yushi and Ostendorf, Mari and Yih, Wen-tau and Smith, Noah A and Zettlemoyer, Luke and Yu, Tao},
+  booktitle={Findings of the Association for Computational Linguistics: ACL 2023},
+  pages={1102--1121},
+  year={2023}
+}
+
+% E5-Mistral-7B-Instruct
+@article{wang2024improving,
+  title={Improving Text Embeddings with Large Language Models},
+  author={Liang Wang and Nan Yang and Xiaolong Huang and Linjun Yang and Rangan Majumder and Furu Wei},
+  journal={arXiv preprint arXiv:2401.00368},
+  year={2024}
+}
+
+& Whitening
+@misc{su2021whitening,
+  title   = {Whitening Sentence Representations for Better Semantics and Faster Retrieval},
+  author  = {Su, Jianlin and Cao, Jiarun and Liu, Weijie and Ou, Yangyiwen},
+  year    = {2021},
+  eprint  = {2103.15316},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CL}
+}
+
+& Whitening
+@inproceedings{huang2021whitening,
+  author    = {Huang, Junjie and Tang, Duyu and Zhong, Wanjun and Lu, Shuai and Shou, Linjun and Gong, Ming and Jiang, Daxin and Duan, Nan},
+  title     = {WhiteningBERT},
+  booktitle = {Findings of EMNLP},
+  year      = {2021},
+  pages     = {238--244}
+}
+
+% BERTFlow
+@inproceedings{li2020bertflow,
+  title = {On the Sentence Embeddings from Pre-trained Language Models},
+  author = {Li, Bohan and Zhou, Hao and He, Junxian and Wang, Mingxuan and Yang, Yiming and Li, Lei},
+  booktitle = {Proceedings of EMNLP},
+  year = {2020},
+  pages = {9119--9130}
+}
+
+% All-but-the-Top
+@inproceedings{mu2018allbutthetop,
+  title = {All-but-the-Top: Simple and Effective Postprocessing for Word Representations},
+  author = {Mu, Jiaqi and Viswanath, Pramod},
+  booktitle = {International Conference on Learning Representations},
+  year = {2018},
+  url = {https://openreview.net/forum?id=HkuGJ3kCb}
+}
+
+@article{ledoit2004well,
+  title = {A well-conditioned estimator for large-dimensional covariance matrices},
+  author = {Ledoit, Olivier and Wolf, Michael},
+  journal = {Journal of Multivariate Analysis},
+  volume = {88},
+  number = {2},
+  pages = {365--411},
+  year = {2004},
+  doi = {10.1016/S0047-259X(03)00096-4}
+}
+
+@article{kessy2018optimal,
+  title = {Optimal Whitening and Decorrelation},
+  author = {Kessy, Agnan and Lewin, Alex and Strimmer, Korbinian},
+  journal = {The American Statistician},
+  volume = {72},
+  number = {4},
+  pages = {309--314},
+  year = {2018},
+  doi = {10.1080/00031305.2016.1277159}
+}
+
+% SBERT
+@inproceedings{reimers2019sbert,
+  title = {Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks},
+  author = {Reimers, Nils and Gurevych, Iryna},
+  booktitle = {Proceedings of EMNLP-IJCNLP},
+  year = {2019},
+  pages = {3982--3992}
+}
+
+% BERT
+@inproceedings{devlin2019bert,
+  title = {BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding},
+  author = {Devlin, Jacob and others},
+  booktitle = {Proceedings of NAACL-HLT},
+  year = {2019},
+  pages = {4171--4186}
+}
+
+
+% === === === === === === === === === === === === === === === === === === === === %
+%                              Contrastive Learning                               %
+% === === === === === === === === === === === === === === === === === === === === %
+
+% Uniformity loss
+@inproceedings{wang2020understanding,
+  title={Understanding contrastive representation learning through alignment and uniformity on the hypersphere},
+  author={Wang, Tongzhou and Isola, Phillip},
+  booktitle={International conference on machine learning},
+  pages={9929--9939},
+  year={2020},
+  organization={PMLR}
+}
+
+% SimCSE
+@inproceedings{gao2021simcse,
+  title = {SimCSE: Simple Contrastive Learning of Sentence Embeddings},
+  author = {Gao, Tianyu and Yao, Xingcheng and Chen, Danqi},
+  booktitle = {Proceedings of EMNLP},
+  year = {2021},
+  pages = {6894--6910}
+}
+
+% Margin-MSE
+@article{hofstatter2020marginmse,
+  title = {Improving Efficient Neural Ranking Models with Cross-Architecture Knowledge Distillation},
+  author = {Hofst{\"a}tter, Sebastian and others},
+  journal = {arXiv preprint arXiv:2010.02666},
+  year = {2020}
+}
+
+% ColBERT
+@inproceedings{khattab2020colbert,
+  author = {Khattab, Omar and Zaharia, Matei},
+  title = {ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction over BERT},
+  year = {2020},
+  isbn = {9781450380164},
+  publisher = {Association for Computing Machinery},
+  address = {New York, NY, USA},
+  url = {https://doi.org/10.1145/3397271.3401075},
+  doi = {10.1145/3397271.3401075},
+  abstract = {Recent progress in Natural Language Understanding (NLU) is driving fast-paced advances in Information Retrieval (IR), largely owed to fine-tuning deep language models (LMs) for document ranking. While remarkably effective, the ranking models based on these LMs increase computational cost by orders of magnitude over prior approaches, particularly as they must feed each query-document pair through a massive neural network to compute a single relevance score. To tackle this, we present ColBERT, a novel ranking model that adapts deep LMs (in particular, BERT) for efficient retrieval. ColBERT introduces a late interaction architecture that independently encodes the query and the document using BERT and then employs a cheap yet powerful interaction step that models their fine-grained similarity. By delaying and yet retaining this fine-granular interaction, ColBERT can leverage the expressiveness of deep LMs while simultaneously gaining the ability to pre-compute document representations offline, considerably speeding up query processing. Crucially, ColBERT's pruning-friendly interaction mechanism enables leveraging vector-similarity indexes for end-to-end retrieval directly from millions of documents. We extensively evaluate ColBERT using two recent passage search datasets. Results show that ColBERT's effectiveness is competitive with existing BERT-based models (and outperforms every non-BERT baseline), while executing two orders-of-magnitude faster and requiring up to four orders-of-magnitude fewer FLOPs per query.},
+  booktitle = {Proceedings of the 43rd International ACM SIGIR Conference on Research and Development in Information Retrieval},
+  pages = {39-48},
+  numpages = {10},
+  keywords = {neural ir, efficiency, deep language models, bert},
+  location = {Virtual Event, China},
+  series = {SIGIR '20}
+}
+
+% CoSENT
+@article{huang2024cosent,
+  title = {CoSENT: Consistent Sentence Embedding via Similarity Ranking},
+  author = {Huang, Xiang and others},
+  journal = {IEEE/ACM TASLP},
+  volume = {32},
+  pages = {2800--2813},
+  year = {2024}
+}
+
+% Smooth-L1
+@inproceedings{girshick2015fastrcnn,
+  title = {Fast R-CNN},
+  author = {Girshick, Ross},
+  booktitle = {Proceedings of the IEEE International Conference on Computer Vision (ICCV)},
+  pages = {1440--1448},
+  year = {2015},
+  doi = {10.1109/ICCV.2015.169}
+}
+
+% InfoNCE
+@article{oord2018cpc,
+  title = {Representation Learning with Contrastive Predictive Coding},
+  author = {van den Oord, Aaron and Li, Yazhe and Vinyals, Oriol},
+  journal = {arXiv preprint arXiv:1807.03748},
+  year = {2018},
+  url = {https://arxiv.org/abs/1807.03748}
+}
+
+% Distillation
+@article{hinton2015distilling,
+  title = {Distilling the Knowledge in a Neural Network},
+  author = {Hinton, Geoffrey and Vinyals, Oriol and Dean, Jeff},
+  journal = {arXiv preprint arXiv:1503.02531},
+  year = {2015},
+  url = {https://arxiv.org/abs/1503.02531}
+}
+
+% Label smoothing
+@inproceedings{szegedy2016rethinking,
+  title = {Rethinking the Inception Architecture for Computer Vision},
+  author = {Szegedy, Christian and others},
+  booktitle = {CVPR},
+  pages = {2818--2826},
+  year = {2016}
+}
+
+% SupCon
+@inproceedings{khosla2020supcon,
+  title = {Supervised Contrastive Learning},
+  author = {Khosla, Prannay and Teterwak, Piotr and Wang, Chen and Sarna, Aaron and Tian, Yonglong and Isola, Phillip and Maschinot, Aaron and Liu, Ce and Krishnan, Dilip},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume = {33},
+  pages = {18661--18673},
+  year = {2020}
+}
+
+% Inverse Cloze Task
+@inproceedings{lee2019latent,
+  title = {Latent Retrieval for Weakly Supervised Open Domain Question Answering},
+  author = {Lee, Kenton and others},
+  booktitle = {Proceedings of ACL},
+  pages = {6086--6096},
+  year = {2019}
+}
+
+
+
+% LoRA
+@inproceedings{hu2022lora,
+  title = {LoRA: Low-Rank Adaptation of Large Language Models},
+  author = {Hu, Edward J. and others},
+  booktitle = {ICLR},
+  year = {2022}
+}
+
+% QLoRA
+@inproceedings{dettmers2023qlora,
+  title = {QLoRA: Efficient Finetuning of Quantized LLMs},
+  author = {Dettmers, Tim and Pagnoni, Artidoro and Holtzman, Ari and Zettlemoyer, Luke},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume = {36},
+  pages = {10088--10115},
+  year = {2023}
+}
+
+% DoRA
+@inproceedings{liu2024dora,
+  title = {DoRA: Weight-Decomposed Low-Rank Adaptation},
+  author = {Liu, Shih-Yang and others},
+  booktitle = {ICML},
+  pages = {32100--32121},
+  year = {2024}
+}
+
+% LoRA TIES
+@inproceedings{yadav2023ties,
+  title     = {{TIES}-Merging: Resolving Interference When Merging Models},
+  author    = {Yadav, Prateek and Tam, Derek and Choshen, Leshem and Raffel, Colin and Bansal, Mohit},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {36},
+  pages     = {7093--7115},
+  year      = {2023}
+}
+
+% LoRA Without Regret
+@article{schulman2025lora,
+  author = {{John Schulman and Thinking Machines Lab}},
+  title = {LoRA Without Regret},
+  journal = {Thinking Machines Lab: Connectionism},
+  year = {2025},
+  note = {https://thinkingmachines.ai/blog/lora/},
+  doi = {10.64434/tml.20250929},
+}
+
+% LoRA Learns Less and Forgets Less
+@article{biderman2024lora,
+  title = {LoRA Learns Less and Forgets Less},
+  author = {Biderman, Dan and others},
+  journal = {Transactions on Machine Learning Research},
+  year = {2024}
+}
+
+
+% === === === === === === === === === === === === === === === === === === === === %
+%                                      AUX                                        %
+% === === === === === === === === === === === === === === === === === === === === %
+
+% GradCache
+@inproceedings{gao2021scaling,
+    title = "Scaling Deep Contrastive Learning Batch Size under Memory Limited Setup",
+    author = "Gao, Luyu  and
+      Zhang, Yunyi  and
+      Han, Jiawei  and
+      Callan, Jamie",
+    editor = "Rogers, Anna  and
+      Calixto, Iacer  and
+      Vuli{\'c}, Ivan  and
+      Saphra, Naomi  and
+      Kassner, Nora  and
+      Camburu, Oana-Maria  and
+      Bansal, Trapit  and
+      Shwartz, Vered",
+    booktitle = "Proceedings of the 6th Workshop on Representation Learning for {NLP} ({R}ep{L}4{NLP}-2021)",
+    month = aug,
+    year = "2021",
+    address = "Online",
+    publisher = "Association for Computational Linguistics",
+    url = "https://aclanthology.org/2021.repl4nlp-1.31/",
+    doi = "10.18653/v1/2021.repl4nlp-1.31",
+    pages = "316--321",
+    abstract = "Contrastive learning has been applied successfully to learn vector representations of text. Previous research demonstrated that learning high-quality representations benefits from batch-wise contrastive loss with a large number of negatives. In practice, the technique of in-batch negative is used, where for each example in a batch, other batch examples' positives will be taken as its negatives, avoiding encoding extra negatives. This, however, still conditions each example{'}s loss on all batch examples and requires fitting the entire large batch into GPU memory. This paper introduces a gradient caching technique that decouples backpropagation between contrastive loss and the encoder, removing encoder backward pass data dependency along the batch dimension. As a result, gradients can be computed for one subset of the batch at a time, leading to almost constant memory usage."
+}
+
+@inproceedings{ethayarajh2019contextual,
+  title = {How Contextual are Contextualized Word Representations? Comparing the Geometry of BERT, ELMo, and GPT-2 Embeddings},
+  author = {Ethayarajh, Kawin},
+  booktitle = {Proceedings of EMNLP-IJCNLP},
+  year = {2019},
+  pages = {55--65}
+}
+
+@inproceedings{gao2019representation,
+  title = {Representation Degeneration Problem in Training Natural Language Generation Models},
+  author = {Gao, Jun and others},
+  booktitle = {ICLR},
+  year = {2019}
+}
+
+@inproceedings{gururangan2020dont,
+  title = {Don't Stop Pretraining: Adapt Language Models to Domains and Tasks},
+  author = {Gururangan, Suchin and others},
+  booktitle = {Proceedings of ACL},
+  year = {2020},
+  pages = {8342--8360}
+}
+
+% MTEB
+@inproceedings{muennighoff2023mteb,
+  title = {MTEB: Massive Text Embedding Benchmark},
+  author = {Muennighoff, Niklas and others},
+  booktitle = {Proceedings of EACL},
+  year = {2023},
+  pages = {2014--2037}
+}
+
+% ===========
+
+@article{loshchilov2019adamw,
+  title={Decoupled weight decay regularization},
+  author={Loshchilov, Ilya and Hutter, Frank},
+  journal={arXiv preprint arXiv:1711.05101},
+  year={2017}
+}
+
+@inproceedings{dao2024flashattention2,
+  title={Flashattention-2: Faster attention with better parallelism and work partitioning},
+  author={Dao, Tri},
+  booktitle={International Conference on Learning Representations},
+  volume={2024},
+  pages={35549--35562},
+  year={2024}
+}
+
+
+@article{johnson2021billion,
+  title = {Billion-Scale Similarity Search with {GPUs}},
+  author = {Johnson, Jeff and Douze, Matthijs and J{\'e}gou, Herv{\'e}},
+  journal = {IEEE Transactions on Big Data},
+  volume = {7},
+  number = {3},
+  pages = {535--547},
+  year = {2021},
+  doi = {10.1109/TBDATA.2019.2921572}
+}
+
+
+@article{malkov2020efficient,
+  title = {Efficient and Robust Approximate Nearest Neighbor Search Using Hierarchical Navigable Small World Graphs},
+  author = {Malkov, Yury A. and Yashunin, Dmitry A.},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume = {42},
+  number = {4},
+  pages = {824--836},
+  year = {2020},
+  doi = {10.1109/TPAMI.2018.2889473}
+}
+
+
+@article{su2024roformer,
+  title = {{RoFormer}: Enhanced Transformer with Rotary Position Embedding},
+  author = {Su, Jianlin and Ahmed, Murtadha and Lu, Yu and Pan, Shengfeng and Bo, Wen and Liu, Yunfeng},
+  journal = {Neurocomputing},
+  volume = {568},
+  pages = {127063},
+  year = {2024},
+  doi = {10.1016/j.neucom.2023.127063}
+}
+
+
+@inproceedings{wang2020minilm,
+  title = {{MiniLM}: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers},
+  author = {Wang, Wenhui and Wei, Furu and Dong, Li and Bao, Hangbo and Yang, Nan and Zhou, Ming},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume = {33},
+  pages = {5776--5788},
+  year = {2020},
+  url = {https://proceedings.neurips.cc/paper/2020/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html}
+}
+
+
+@article{li2024bgeenicl,
+  title = {Making Text Embedders Few-Shot Learners},
+  author = {Li, Chaofan and others},
+  journal = {arXiv:2409.15700},
+  year = {2024}
+}
+
+
+@misc{mangrulkar2022peft,
+  title = {{PEFT}: State-of-the-art Parameter-Efficient Fine-Tuning methods},
+  author = {Mangrulkar, Sourab and others},
+  howpublished = {\url{https://github.com/huggingface/peft}},
+  year = {2022}
+}
+
+@article{pedregosa2011scikit,
+  title = {Scikit-learn: Machine Learning in {P}ython},
+  author = {Pedregosa, Fabian and others},
+  journal = {Journal of Machine Learning Research},
+  volume = {12},
+  pages = {2825--2830},
+  year = {2011}
+}

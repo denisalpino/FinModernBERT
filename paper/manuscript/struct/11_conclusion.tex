@@ -1,0 +1,20 @@
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+This paper demonstrates that competitive, long-context (8,192-token) financial text embeddings do not require 7B-scale decoder backbones, generative LLM data synthesis, or multi-GPU clusters. Our entire single-corpus pipeline---from cleaning 1.27M financial news articles ($\sim$1.5B tokens) through parameter-efficient domain adaptation, multi-adapter contrastive learning, and task-adaptive geometric calibration---is fully reproducible on a single \SI{16}{\giga\byte} consumer GPU.
+
+Our empirical evaluation across all 35 English FinMTEB datasets provides direct answers to RQ1--RQ4:
+\begin{itemize}
+    \item \textbf{Parameter-efficient domain adaptation (RQ1).} Single-epoch all-linear \method{LoRA-DAPT} (6.76M trainable parameters) reduces validation MLM cross-entropy by 23.63\% and enables 149M \model{FinModernBERT-\allowbreak base} (38.41 Macro Avg) to outperform both unadapted \model{ModernBERT-\allowbreak base} (37.02) and the $2.65\times$ larger 395M full-DAPT \model{FinModernBERT-\allowbreak large} (37.61), acting as a structural regularizer against general-domain drift.
+    \item \textbf{Training-free geometric calibration (RQ2).} Without updating any encoder weights, \method{AdaWhite} lifts frozen \model{FinModernBERT-\allowbreak base} from 38.41 to \textbf{50.31} (+11.90), confirming that a substantial portion of post-MLM embedding degradation stems from spectral mismatch rather than missing domain knowledge.
+    \item \textbf{Decoupled contrastive spaces and calibration synergy (RQ3).} Extracting five heterogeneous supervision signals from one unlabeled news corpus without generative LLM synthesis via \method{FinTAGCL} elevates \model{FinModernBERT-\allowbreak embed} to 63.16 Macro Avg. Exact update geometry confirms that the five task adapters are nearly orthogonal (mean $\cos(\Delta W_i, \Delta W_j) = +0.0984$, sign agreement $51.62\%$), explaining cross-category distortion in monolithic encoders. Whereas static whitening degrades contrastive embeddings across every category ($63.16 \to 59.56$), \method{AdaWhite}'s isotropy gate and fractional scaling add a further $+2.36$ to reach \textbf{65.52}.
+    \item \textbf{Efficiency--balance Pareto frontier (RQ4).} At 149M parameters ($\sim 47\times$ smaller than 7B baselines), \model{FinModernBERT-\allowbreak embed} + \method{AdaWhite} ranks \textbf{2nd overall} on FinMTEB, outperforms every evaluated open-weight general-purpose 7B embedder, claims \textbf{1st place in STS} (53.90) using the strictly teacher-free \adapter{lora\_sts} branch, and establishes the lowest cross-category dispersion (\textbf{22.62\% Macro CV}).
+\end{itemize}
+
+\paragraph{Future Work.}
+Three directions naturally extend this study:
+\begin{enumerate}
+    \item \textbf{Empirical adapter merging.} Directly evaluating weight-merging strategies such as \method{TIES-Merging}~\cite{yadav2023ties} against our five decoupled \method{LoRA} spaces to quantify the exact trade-off between single-checkpoint consolidation and sign-interference losses on FinMTEB.
+    \item \textbf{Structured financial tables and numerical QA.} Preserving and linearizing financial tables from corporate filings (e.g., SEC 10-K/10-Q) within the single-corpus pipeline to close the remaining Retrieval gap on tabular numerical QA (\texttt{FinQA}, \texttt{TATQA}).
+    \item \textbf{Fully teacher-free scaling and cross-domain transfer.} Extending the strictly teacher-free graph--lexical recipe of \adapter{lora\_sts} to the remaining task categories, and validating the combined \method{LoRA-DAPT} + \method{FinTAGCL} + \method{AdaWhite} framework---including streaming inductive \texttt{train\_pool} evaluation---in other long-context specialized domains such as legal and biomedical NLP.
+\end{enumerate}

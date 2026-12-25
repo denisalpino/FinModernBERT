@@ -1,0 +1,68 @@
+{
+  "dataset_revision": "afa5a612a01b9c0a8058fba44a3bdf66173583eb",
+  "evaluation_time": 146.8160789012909,
+  "kg_co2_emissions": null,
+  "mteb_version": "1.12.49",
+  "scores": {
+    "test": [
+      {
+        "cosine": {
+          "accuracy": 0.592966896978447,
+          "accuracy_threshold": 0.8123143911361694,
+          "ap": 0.6768608628768766,
+          "f1": 0.7055603764768708,
+          "f1_threshold": 0.5844218134880066,
+          "precision": 0.5450701320132013,
+          "recall": 1.0
+        },
+        "dot": {
+          "accuracy": 0.592966896978447,
+          "accuracy_threshold": 0.8123143911361694,
+          "ap": 0.6768599402756419,
+          "f1": 0.7055603764768708,
+          "f1_threshold": 0.5844218730926514,
+          "precision": 0.5450701320132013,
+          "recall": 1.0
+        },
+        "euclidean": {
+          "accuracy": 0.592966896978447,
+          "accuracy_threshold": 0.6126753687858582,
+          "ap": 0.6768608866593981,
+          "f1": 0.7055603764768708,
+          "f1_threshold": 0.9116747379302979,
+          "precision": 0.5450701320132013,
+          "recall": 1.0
+        },
+        "hf_subset": "default",
+        "languages": [
+          "eng-Latn"
+        ],
+        "main_score": 0.6791261661000414,
+        "manhattan": {
+          "accuracy": 0.5945137671444777,
+          "accuracy_threshold": 13.405433654785156,
+          "ap": 0.6791261661000414,
+          "f1": 0.7054268740404511,
+          "f1_threshold": 20.167417526245117,
+          "precision": 0.54496699669967,
+          "recall": 0.9998107852412488
+        },
+        "max": {
+          "accuracy": 0.5945137671444777,
+          "ap": 0.6791261661000414,
+          "f1": 0.7055603764768708
+        },
+        "similarity": {
+          "accuracy": 0.592966896978447,
+          "accuracy_threshold": 0.812314510345459,
+          "ap": 0.6768600601809407,
+          "f1": 0.7055603764768708,
+          "f1_threshold": 0.5844218134880066,
+          "precision": 0.5450701320132013,
+          "recall": 1.0
+        }
+      }
+    ]
+  },
+  "task_name": "HeadlinePDUPairClassification"
+}

@@ -1,0 +1,73 @@
+{
+  "dataset_revision": "68ee0f0abf596e371ef6a308f685071e3b737bbb",
+  "evaluation_time": 6.168658494949341,
+  "kg_co2_emissions": null,
+  "mteb_version": "1.12.49",
+  "scores": {
+    "test": [
+      {
+        "accuracy": 0.4365,
+        "f1": 0.41610463403978226,
+        "f1_weighted": 0.44845354273492566,
+        "hf_subset": "default",
+        "languages": [
+          "eng-Latn"
+        ],
+        "main_score": 0.4365,
+        "scores_per_experiment": [
+          {
+            "accuracy": 0.435,
+            "f1": 0.425390568769457,
+            "f1_weighted": 0.4412907355300686
+          },
+          {
+            "accuracy": 0.504,
+            "f1": 0.45440455853455813,
+            "f1_weighted": 0.508528939407992
+          },
+          {
+            "accuracy": 0.362,
+            "f1": 0.3538397595631355,
+            "f1_weighted": 0.3830851989540766
+          },
+          {
+            "accuracy": 0.442,
+            "f1": 0.428439603891738,
+            "f1_weighted": 0.45664513404607493
+          },
+          {
+            "accuracy": 0.472,
+            "f1": 0.44191527376252204,
+            "f1_weighted": 0.4884831297815977
+          },
+          {
+            "accuracy": 0.498,
+            "f1": 0.4568344760026291,
+            "f1_weighted": 0.5087637680359698
+          },
+          {
+            "accuracy": 0.4,
+            "f1": 0.39121004865203585,
+            "f1_weighted": 0.4101286775236043
+          },
+          {
+            "accuracy": 0.445,
+            "f1": 0.43060297284478516,
+            "f1_weighted": 0.46504053244689814
+          },
+          {
+            "accuracy": 0.42,
+            "f1": 0.3939370632285443,
+            "f1_weighted": 0.4253901549609413
+          },
+          {
+            "accuracy": 0.387,
+            "f1": 0.3844720151484176,
+            "f1_weighted": 0.3971791566620329
+          }
+        ]
+      }
+    ]
+  },
+  "task_name": "FinSentClassification"
+}

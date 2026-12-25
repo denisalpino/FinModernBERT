@@ -1,0 +1,72 @@
+[
+  {
+    "task": "FinancialPhraseBankClassification",
+    "type": "Classification",
+    "adapter": "lora_classification",
+    "status": "ok",
+    "sec": 81.28
+  },
+  {
+    "task": "FinSentClassification",
+    "type": "Classification",
+    "adapter": "lora_classification",
+    "status": "ok",
+    "sec": 25.63
+  },
+  {
+    "task": "ESGClassification",
+    "type": "Classification",
+    "adapter": "lora_classification",
+    "status": "ok",
+    "sec": 13.13
+  },
+  {
+    "task": "FiQAClassification",
+    "type": "Classification",
+    "adapter": "lora_classification",
+    "status": "ok",
+    "sec": 6.07
+  },
+  {
+    "task": "FLSClassification",
+    "type": "Classification",
+    "adapter": "lora_classification",
+    "status": "ok",
+    "sec": 12.88
+  },
+  {
+    "task": "FOMCClassification",
+    "type": "Classification",
+    "adapter": "lora_classification",
+    "status": "ok",
+    "sec": 11.8
+  },
+  {
+    "task": "SemEva2017Classification",
+    "type": "Classification",
+    "adapter": "lora_classification",
+    "status": "ok",
+    "sec": 5.34
+  },
+  {
+    "task": "FinancialFraudClassification",
+    "type": "Classification",
+    "adapter": "lora_classification",
+    "status": "ok",
+    "sec": 167.12
+  },
+  {
+    "task": "HeadlineACPairClassification",
+    "type": "PairClassification",
+    "adapter": "lora_pair",
+    "status": "ok",
+    "sec": 107.78
+  },
+  {
+    "task": "HeadlinePDDPairClassification",
+    "type": "PairClassification",
+    "adapter": "lora_pair",
+    "status": "ok",
+    "sec": 85.88
+  }
+]

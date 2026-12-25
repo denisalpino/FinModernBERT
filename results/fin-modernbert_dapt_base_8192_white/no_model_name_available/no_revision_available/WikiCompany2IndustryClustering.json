@@ -1,0 +1,32 @@
+{
+  "dataset_revision": "9b7c45122b764fc1e09c5b29cee887cfa4f8f395",
+  "evaluation_time": 293.8296046257019,
+  "kg_co2_emissions": null,
+  "mteb_version": "1.12.49",
+  "scores": {
+    "test": [
+      {
+        "hf_subset": "default",
+        "languages": [
+          "eng-Latn"
+        ],
+        "main_score": 0.2928301165926127,
+        "v_measure": 0.2928301165926127,
+        "v_measure_std": 0.008719895780098796,
+        "v_measures": [
+          0.3015500123727115,
+          0.3015500123727115,
+          0.3015500123727115,
+          0.3015500123727115,
+          0.3015500123727115,
+          0.2841102208125139,
+          0.2841102208125139,
+          0.2841102208125139,
+          0.2841102208125139,
+          0.2841102208125139
+        ]
+      }
+    ]
+  },
+  "task_name": "WikiCompany2IndustryClustering"
+}

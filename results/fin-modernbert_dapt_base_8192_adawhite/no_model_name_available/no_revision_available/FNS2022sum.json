@@ -1,0 +1,32 @@
+{
+  "dataset_revision": "3a6eaec26efc16f5668d0c1511b4309152998466",
+  "evaluation_time": 485.326180934906,
+  "kg_co2_emissions": null,
+  "mteb_version": "1.12.49",
+  "scores": {
+    "test": [
+      {
+        "cosine_pearson": 0.8291069589922679,
+        "cosine_spearman": 0.8585848858833057,
+        "euclidean_pearson": 0.14501775281833065,
+        "euclidean_spearman": 0.6487555386663455,
+        "hf_subset": "default",
+        "languages": [
+          "eng-Latn"
+        ],
+        "main_score": 0.8585848858833057,
+        "manhattan_pearson": 0.19072819495887655,
+        "manhattan_spearman": 0.6467116993944708,
+        "pearson": [
+          0.8291069653657529,
+          2.9527549990368573e-254
+        ],
+        "spearman": [
+          0.8585848833075485,
+          7.722682724423954e-292
+        ]
+      }
+    ]
+  },
+  "task_name": "FNS2022sum"
+}

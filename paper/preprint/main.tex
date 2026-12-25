@@ -1,0 +1,92 @@
+\documentclass[10pt,twocolumn]{article}
+
+\input{preamble}
+
+\begin{document}
+
+% ============================================================
+% FULL-WIDTH TITLE BLOCK + RESOURCE PILLS + ABSTRACT CARD
+% ============================================================
+\twocolumn[{%
+    \begin{center}
+        {\color{accent}\rule{\textwidth}{1.4pt}}\par\vspace{0.9em}
+        {\LARGE\bfseries\color{black}
+            FinModernBERT: Single-Corpus Financial Embeddings via\\
+            LoRA-DAPT, Multi-Adapter Contrastive Learning, and Adaptive Whitening
+        }\par\vspace{0.75em}
+
+        {\normalsize\bfseries
+            Denis Tomin\orcid{0009-0000-8867-8411}
+        }\par\vspace{0.25em}
+
+        {\small\color{black!85}
+            AI Talent Hub, ITMO University
+        }\\[2pt]
+        {\footnotesize\color{black!60}
+            Saint Petersburg, Russia
+            \enspace\textcolor{rulegray}{$\cdot$}\enspace
+            \href{mailto:denis.tomin@niuitmo.ru}{\textcolor{black!65}{\texttt{denis.tomin@niuitmo.ru}}}
+        }\par\vspace{0.65em}
+
+        % Resource Pill Line
+        \begin{tcolorbox}[
+            enhanced,
+            colback=white,
+            colframe=rulegray,
+            boxrule=0.45pt,
+            arc=12pt,
+            hbox,
+            left=9pt,
+            right=9pt,
+            top=3pt,
+            bottom=3pt,
+            before skip=0pt,
+            after skip=0.4em
+        ]
+            \reslink{\faGithub}{https://github.com/denisalpino/FinModernBERT}{Code}
+            \hspace{0.9em}\textcolor{rulegray}{|}\hspace{0.9em}
+            \reslink{\faCube}{https://huggingface.co/denisalpino/FinModernBERT-embed}{Models}
+            \hspace{0.9em}\textcolor{rulegray}{|}\hspace{0.9em}
+            \reslink{\faDatabase}{https://huggingface.co/datasets/denisalpino/YahooFinanceNews}{Corpus}
+        \end{tcolorbox}
+    \end{center}
+
+    % Full-width Abstract + Keywords Card
+    \input{sections/00_abstract}
+    \vspace{0.25em}
+}]
+\thispagestyle{plain}
+
+% ============================================================
+% MAIN PAPER (~9.5--10.5 pages in two-column format)
+% ============================================================
+
+\input{sections/01_intro}          % ~1.5 pp: Hook, Figure 1 (figure*), RQ1-RQ4, Contributions
+\input{sections/02_related}        % ~0.7 pp: Crisp positioning (no bloated taxonomy)
+\input{sections/03_corpus_dapt}    % ~1.1 pp: Condensed Corpus (~0.4p) + All-Linear LoRA-DAPT (~0.7p)
+\input{sections/04_adawhite}       % ~1.5 pp: Core intuition, fractional ZCA, failure table, Algorithm 1
+\input{sections/05_fintagcl}       % ~1.5 pp: 5 corpus signals, adapter table, high-level losses (math -> App.)
+\input{sections/06_results}        % ~2.1 pp: Setup (~0.4p) + RQ1-RQ4, Table 1 (DAPT) & Table 2 (Main FinMTEB)
+\input{sections/07_ablations}      % ~1.3 pp: Post-hoc ablation table, orthogonality fig, Pareto fig, limits
+\input{sections/08_conclusion}     % ~0.3 pp: Sharp takeaways & future work
+
+% ============================================================
+% REFERENCES (excluded from main page budget)
+% ============================================================
+\printbibliography[heading=bibintoc,title={References}]
+
+% ============================================================
+% APPENDIX (one-column so equations & wide tables transfer cleanly)
+% Comment out \onecolumn below if you prefer a two-column appendix.
+% ============================================================
+\clearpage
+\onecolumn
+\appendix
+\numberwithin{equation}{section}
+
+\input{sections/app_corpus}        % Source comparison, cleaning cascade, EDA figures, splits
+\input{sections/app_adawhite}      % Pool construction, probe grids, fallback constants, routing table
+\input{sections/app_fintagcl}      % Full loss equations (all 5 branches), hyperparams, GradCache systems
+\input{sections/app_setup}         % Software/hardware stack, harness invariants, 35-dataset FinMTEB list
+
+\end{document}

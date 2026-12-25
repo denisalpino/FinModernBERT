@@ -1,0 +1,26 @@
+{
+  "dataset_revision": "70435b4984c687051ecf38b9d2686f33345dcced",
+  "evaluation_time": 112.9613835811615,
+  "kg_co2_emissions": null,
+  "mteb_version": "1.12.49",
+  "scores": {
+    "test": [
+      {
+        "hf_subset": "default",
+        "languages": [
+          "eng-Latn"
+        ],
+        "main_score": 0.9067551948051948,
+        "map": 0.9067551948051948,
+        "mrr": 0.9066642857142857,
+        "nAUC_map_diff1": 0.8813113377211661,
+        "nAUC_map_max": 0.8735459317490042,
+        "nAUC_map_std": 0.8377274732862546,
+        "nAUC_mrr_diff1": 0.8809842113271833,
+        "nAUC_mrr_max": 0.8736723742414509,
+        "nAUC_mrr_std": 0.8378897309582861
+      }
+    ]
+  },
+  "task_name": "FinFactReranking"
+}

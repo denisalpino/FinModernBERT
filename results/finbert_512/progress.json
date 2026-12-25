@@ -1,0 +1,212 @@
+[
+  {
+    "task": "FinancialPhraseBankClassification",
+    "status": "success",
+    "seconds": 0.06,
+    "error": null
+  },
+  {
+    "task": "FinSentClassification",
+    "status": "success",
+    "seconds": 0.04,
+    "error": null
+  },
+  {
+    "task": "ESGClassification",
+    "status": "success",
+    "seconds": 0.04,
+    "error": null
+  },
+  {
+    "task": "FiQAClassification",
+    "status": "success",
+    "seconds": 0.05,
+    "error": null
+  },
+  {
+    "task": "FLSClassification",
+    "status": "success",
+    "seconds": 0.05,
+    "error": null
+  },
+  {
+    "task": "FOMCClassification",
+    "status": "success",
+    "seconds": 0.05,
+    "error": null
+  },
+  {
+    "task": "SemEva2017Classification",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "FinancialFraudClassification",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "MInDS14EnClustering",
+    "status": "success",
+    "seconds": 0.04,
+    "error": null
+  },
+  {
+    "task": "ComplaintsClustering",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "PiiClustering",
+    "status": "success",
+    "seconds": 0.06,
+    "error": null
+  },
+  {
+    "task": "FinanceArxivS2SClustering",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "FinanceArxivP2PClustering",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "WikiCompany2IndustryClustering",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "HeadlineACPairClassification",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "HeadlinePDDPairClassification",
+    "status": "success",
+    "seconds": 0.05,
+    "error": null
+  },
+  {
+    "task": "HeadlinePDUPairClassification",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "FinFactReranking",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "FiQA2018Reranking",
+    "status": "success",
+    "seconds": 0.04,
+    "error": null
+  },
+  {
+    "task": "HC3Reranking",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "FiQA2018Retrieval",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "Apple10KRetrieval",
+    "status": "success",
+    "seconds": 0.04,
+    "error": null
+  },
+  {
+    "task": "FinQARetrieval",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "FinanceBenchRetrieval",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "HC3Retrieval",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "TATQARetrieval",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "TheGoldmanEnRetrieval",
+    "status": "success",
+    "seconds": 0.04,
+    "error": null
+  },
+  {
+    "task": "TradeTheEventEncyclopediaRetrieval",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "USNewsRetrieval",
+    "status": "success",
+    "seconds": 0.03,
+    "error": null
+  },
+  {
+    "task": "TradeTheEventNewsRetrieval",
+    "status": "success",
+    "seconds": 0.04,
+    "error": null
+  },
+  {
+    "task": "FINAL",
+    "status": "success",
+    "seconds": 4.9,
+    "error": null
+  },
+  {
+    "task": "FinSTS",
+    "status": "success",
+    "seconds": 4.08,
+    "error": null
+  },
+  {
+    "task": "Ectsum",
+    "status": "success",
+    "seconds": 21.08,
+    "error": null
+  },
+  {
+    "task": "FINDsum",
+    "status": "success",
+    "seconds": 41.58,
+    "error": null
+  },
+  {
+    "task": "FNS2022sum",
+    "status": "success",
+    "seconds": 239.67,
+    "error": null
+  }
+]

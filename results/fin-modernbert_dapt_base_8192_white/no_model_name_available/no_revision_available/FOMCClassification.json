@@ -1,0 +1,73 @@
+{
+  "dataset_revision": "cdaf1306a24bc5e7441c7c871343efdf4c721bc2",
+  "evaluation_time": 8.81949782371521,
+  "kg_co2_emissions": null,
+  "mteb_version": "1.12.49",
+  "scores": {
+    "test": [
+      {
+        "accuracy": 0.3813,
+        "f1": 0.37395314000478963,
+        "f1_weighted": 0.38492275422844596,
+        "hf_subset": "default",
+        "languages": [
+          "eng-Latn"
+        ],
+        "main_score": 0.3813,
+        "scores_per_experiment": [
+          {
+            "accuracy": 0.384,
+            "f1": 0.3770809355744533,
+            "f1_weighted": 0.38646957432489
+          },
+          {
+            "accuracy": 0.371,
+            "f1": 0.3663258206845919,
+            "f1_weighted": 0.36972025601270686
+          },
+          {
+            "accuracy": 0.382,
+            "f1": 0.377307042550945,
+            "f1_weighted": 0.38903665663604686
+          },
+          {
+            "accuracy": 0.421,
+            "f1": 0.39911981308331645,
+            "f1_weighted": 0.4229363753609613
+          },
+          {
+            "accuracy": 0.381,
+            "f1": 0.38192231475541477,
+            "f1_weighted": 0.3793113902635241
+          },
+          {
+            "accuracy": 0.383,
+            "f1": 0.3754926186246999,
+            "f1_weighted": 0.3973574483443333
+          },
+          {
+            "accuracy": 0.408,
+            "f1": 0.3813732787612733,
+            "f1_weighted": 0.4101735695642182
+          },
+          {
+            "accuracy": 0.315,
+            "f1": 0.313843607036754,
+            "f1_weighted": 0.3181238204285595
+          },
+          {
+            "accuracy": 0.4,
+            "f1": 0.3986268441931439,
+            "f1_weighted": 0.40604018109636564
+          },
+          {
+            "accuracy": 0.368,
+            "f1": 0.3684391247833035,
+            "f1_weighted": 0.3700582702528535
+          }
+        ]
+      }
+    ]
+  },
+  "task_name": "FOMCClassification"
+}

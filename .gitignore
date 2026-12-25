@@ -1,0 +1,95 @@
+
+# ==================== Directories ====================
+
+# Environments
+.venv/
+venv/
+env/
+conda-env/
+
+# Python
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# Data & artifacts
+data/
+datasets/
+docs/
+cache/
+caches/
+flue_fiqasa_runs/
+flue_fpb_runs/
+FinModernBERT-embed/
+benchmark_charts/
+calibration_cache/
+artifacts/
+outputs/
+runs/
+logs/
+checkpoints/
+ckpts/
+models/
+pretrained/
+remote/
+tmp/
+temp/
+
+# ==================== Model Checkpoints ====================
+
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.safetensors
+*.onnx
+*.gguf
+*.h5
+*.keras
+*.model
+*.tflite
+
+# Hugging Face
+.huggingface/
+.cache/
+hub/
+
+# ==================== LaTeX ====================
+
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.nav
+*.snm
+*.vrb
+
+# ==================== OS ====================
+
+.DS_Store
+Thumbs.db
+desktop.ini
+*.csv
+
+# ==================== Secrets ====================
+
+.env
+.env.*
+!.env.example
+*.pem
+*.key

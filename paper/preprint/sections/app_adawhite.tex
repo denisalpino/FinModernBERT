@@ -1,0 +1,103 @@
+\section{AdaWhite Mathematical Specification and Implementation Details}
+\label{app:adawhite_details}
+
+This appendix provides the complete diagnostic equations, anchor routing table, sampling caps, candidate grids, and fallback constants underlying \method{AdaWhite} (\Cref{sec:adawhite}).
+
+\paragraph{Exact Diagnostic Gates and Adaptive $\alpha$ Schedule.}
+For unit-normalized embeddings $\hat{\mathbf{x}}_i = \mathbf{x}_i / \|\mathbf{x}_i\|_2$ ($i=1,\dots,N$) and centered covariance eigenvalues $\lambda_1 \ge \dots \ge \lambda_d > 0$:
+\begin{align}
+    \bar{c} &= \frac{\left\|\sum_{i=1}^{N}\hat{\mathbf{x}}_i\right\|_2^2 - N}{N(N-1)},
+    \qquad
+    r_{\mathrm{eff}} = \frac{\left(\sum_{j=1}^{d}\lambda_j\right)^2}{d\sum_{j=1}^{d}\lambda_j^2} \in \left[\frac{1}{d},\, 1\right], \\
+    \mathcal{G}_{\mathrm{iso}}(X) &\;\equiv\; (\bar{c} < \tau_c) \land (r_{\mathrm{eff}} > \tau_r), \qquad \tau_c = 0.25,\; \tau_r = 0.12.
+\end{align}
+For zero-shot paired tasks (STS), centered pairwise cosines $s_i$ over unlabeled pairs $\{(\mathbf{e}_{1,i}, \mathbf{e}_{2,i})\}_{i=1}^{M}$ trigger the near-duplicate gate via:
+\begin{equation}
+    s_i = \frac{(\mathbf{e}_{1,i} - \boldsymbol{\mu})^\top (\mathbf{e}_{2,i} - \boldsymbol{\mu})}{\|\mathbf{e}_{1,i} - \boldsymbol{\mu}\|_2 \, \|\mathbf{e}_{2,i} - \boldsymbol{\mu}\|_2},
+    \qquad
+    q_{\mathrm{nd}} \;\equiv\; \big(\operatorname{IQR}(s) \le 0.23\big) \land \big(P_{10}(s) \ge 0.45\big).
+\end{equation}
+Across all unsupervised branches, fractional whitening strength follows the piecewise-linear schedule:
+\begin{equation}
+    \alpha(\bar{c}; \Delta_c) = \begin{cases} 0, & \tilde{\alpha} < 0.02, \\ \operatorname{round}_2(\tilde{\alpha}), & \text{otherwise}, \end{cases}
+    \qquad
+    \tilde{\alpha} = 0.50 \cdot \operatorname{clip}\!\left(\frac{\bar{c} - \tau_c}{\Delta_c},\; 0,\; 1\right),
+\end{equation}
+with $\Delta_c = 0.40$ by default (saturating at $\alpha = 0.50$ for $\bar{c} \ge 0.65$) and $\Delta_c = 0.35$ for diverse zero-shot STS. \Cref{tab:adawhite_anchors,tab:adawhite_routing} summarize the three statistical anchor regimes and the full deterministic routing policy.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\caption{Statistical anchor regimes supplying centering vector $\boldsymbol{\mu}$ and covariance $\Sigma$ in \method{AdaWhite} ($w_\mu = 0.85$).}
+\label{tab:adawhite_anchors}
+\begin{tabularx}{\textwidth}{@{} l l l L @{}}
+\toprule
+\textbf{Anchor Regime} & \textbf{Mean $\boldsymbol{\mu}$} & \textbf{Covariance $\Sigma$} & \textbf{Primary Use} \\
+\midrule
+\texttt{Target} & $\boldsymbol{\mu}_t$ & $\Sigma_t$ & Diverse Retrieval, Summarization, STS \\
+\texttt{Corpus} & $\boldsymbol{\mu}_c$ & $\Sigma_c$ & Reranking, strictly inductive \texttt{train\_pool} \\
+\texttt{Hybrid} & $w_\mu \boldsymbol{\mu}_t + (1 - w_\mu)\boldsymbol{\mu}_c$ & $\Sigma_c$ & Clustering, small-sample fallback ($n_{\mathrm{uniq}} < 300$ or $N < 400$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Complete \method{AdaWhite} parameter routing across calibration protocols and task types.}
+\label{tab:adawhite_routing}
+\begin{tabularx}{\textwidth}{@{} l c c c L @{}}
+\toprule
+\textbf{Protocol / Task} & \textbf{Center $\boldsymbol{\mu}$} & \textbf{Spectrum $\Sigma$} & \textbf{Shrinkage $\gamma$} & \textbf{Selection of $\alpha$} \\
+\midrule
+\textbf{Inductive} (\texttt{train\_pool}) & $\boldsymbol{\mu}_c$ & $\Sigma_c$ & $0.001$ & $\alpha(\bar{c}_c; 0.40)$ (skip if $\mathcal{G}_{\mathrm{iso}}$) \\
+\textbf{Supervised} Classification & \texttt{raw} / $\boldsymbol{\mu}_t$ / $\boldsymbol{\mu}_c$ & $I$ / $\Sigma_t$ / $\Sigma_c$ & $0.005_t$, $0.001_c$ & 3-fold CV over $\mathcal{C}_{\mathrm{cls}}$ \\
+\textbf{Supervised} STS / Pair / Retr. & \texttt{raw} / $\boldsymbol{\mu}_t$ / $\boldsymbol{\mu}_c$ & $I$ / $\Sigma_t$ / $\Sigma_c$ & $0.001$ & $\rho$ / MRR over $\mathcal{C}_{\mathrm{rank}}$ \\
+\textbf{Zero-shot} Retrieval / Summ. & $\boldsymbol{\mu}_t$ & $\Sigma_t$ & $0.002$ & $\alpha(\bar{c}; 0.40)$ (hybrid if $n_{\mathrm{uniq}} < 300$) \\
+\textbf{Zero-shot} STS (diverse) & $\boldsymbol{\mu}_t$ & $\Sigma_t$ & $\gamma_{\mathrm{STS}}$ & $\alpha(\bar{c}; 0.35)$ \\
+\textbf{Zero-shot} STS (near-dup.) & --- & $I$ (\texttt{raw}) & --- & $0.00$ (pass-through) \\
+\textbf{Zero-shot} Clustering & $\boldsymbol{\mu}_{\mathrm{blend}}$ & $\Sigma_c$ & $0.001$ & $\alpha(\bar{c}; 0.40)$ \\
+\textbf{Zero-shot} PairClassification & $\boldsymbol{\mu}_t$ & $I$ & --- & $0.00$ (centering only) \\
+\textbf{Zero-shot} Reranking & $\boldsymbol{\mu}_c$ & $\Sigma_c$ & $0.001$ & $\alpha(\bar{c}; 0.40)$ (skip if $\bar{c}_c < 0.25$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Corpus Pool Construction ($\mathcal{P}_{\mathrm{train}}$).}
+Prior to evaluation, we sample up to 25,000 cleaned documents ($\ge 80$ chars, truncated to 32,768 chars) and 25,000 short sentences/headlines strictly from the chronological \texttt{Train} split (\Cref{sec:corpus}) with fixed seed 42. To form the \texttt{query\_doc\_mix} corpus anchor $(\boldsymbol{\mu}_c, \Sigma_c)$ for a given encoder or active LoRA profile, we encode $N = 20{,}000$ texts---10,000 short sentences (\texttt{is\_query=True} on asymmetric multi-adapter models) and 10,000 full documents (\texttt{is\_query=False})---and eigendecompose in \texttt{FP64} with $\gamma = 0.001$ and $\varepsilon = 10^{-5}$. Forward passes run in \texttt{BF16} with FlashAttention~2 (max length 8,192 tokens); centering, fractional ZCA multiplication, and $\ell_2$-normalization run in \texttt{FP32}.
+
+\paragraph{Supervised Diagnostic Grids and Tie-Breaking.}
+When an official labeled \texttt{train}, \texttt{validation}, or \texttt{dev} split exists, \method{AdaWhite} scores a fixed grid $\mathcal{C}_t$ using cached local ($\Sigma_t$) and corpus ($\Sigma_c$) spectra without updating encoder weights, replacing \texttt{raw} only if $M_t(c) > M_t(\mathrm{raw}) + \Delta_{\mathrm{raw}}$:
+\begin{itemize}
+    \item \textbf{Classification ($\mathcal{C}_{\mathrm{cls}}$):} up to 1,200 stratified samples evaluated via 3-fold stratified \texttt{LogisticRegression} (\texttt{max\_iter=100}, \texttt{tol=1e-3}; 2 folds if the minority class has 2 samples) over five candidates: \texttt{raw}, $(\boldsymbol{\mu}_t, I, 0)$, $(\boldsymbol{\mu}_t, \Sigma_t, 0.15)$, and $(\boldsymbol{\mu}_c, \Sigma_c, \alpha)$ for $\alpha \in \{0.25, 0.50\}$ ($\gamma = 0.005$ for $\Sigma_t$, $0.001$ for $\Sigma_c$). Acceptance requires $\Delta_{\mathrm{raw}} = 0.003$ over \texttt{raw} and $\Delta_{\mathrm{step}} = 0.001$ over the incumbent leader.
+    \item \textbf{Paired and Ranking Tasks ($\mathcal{C}_{\mathrm{rank}}$):} up to 3,000 sentence pairs by Spearman $\rho$ (STS/PairClassification), or up to 400 queries against all positives plus up to 1,500 sampled negatives by MRR (Retrieval/Reranking, requiring $\ge 30$ queries with positives). Both test seven candidates: \texttt{raw}, $(\boldsymbol{\mu}_t, \Sigma_t, \alpha)$ for $\alpha \in \{0.20, 0.35, 0.45, 0.50\}$, and $(\boldsymbol{\mu}_c, \Sigma_c, \alpha)$ for $\alpha \in \{0.35, 0.50\}$ ($\gamma = 0.001$). Acceptance requires $\Delta_{\mathrm{raw}} = 0.002$ and $\Delta_{\mathrm{step}} = 0.001$ ($\Delta_{\mathrm{step}} = 0.005$ for MRR when $|Q| \le 150$).
+\end{itemize}
+
+\paragraph{Unlabeled Sampling Limits and Fallback Rules.}
+Under \texttt{unlabeled\_target}, \method{AdaWhite} samples up to 2,000 unlabeled texts for Clustering (requiring $\ge 80$ texts; else pure corpus geometry) and up to 4,000 texts for all other zero-shot tasks (split evenly between queries/pairs and passages; requiring $\ge 60$ texts, else falling back to \texttt{train\_pool}). Local $\Sigma_t$ is permitted only when $n_{\mathrm{uniq}} \ge 300$ and $N \ge 400$. If a non-STS paired collection triggers $q_{\mathrm{nd}}$ and routes to the hybrid anchor $(\boldsymbol{\mu}_{\mathrm{blend}}, \Sigma_c)$, its exponent is capped at $\alpha \le 0.45$. Exact constants appear in \Cref{tab:adawhite_constants}.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Exact configuration constants and ablation modes implemented in \method{AdaWhite}.}
+\label{tab:adawhite_constants}
+\begin{tabularx}{\textwidth}{@{} l l L @{}}
+\toprule
+\textbf{Component} & \textbf{Parameter} & \textbf{Value / Specification} \\
+\midrule
+\textbf{Diagnostics} & Isotropy gate $(\tau_c, \tau_r)$ & $(0.25,\; 0.12)$; reranking corpus gate $\bar{c}_c < 0.25$ \\
+ & Near-duplicate gate $q_{\mathrm{nd}}$ & $\operatorname{IQR}(s) \le 0.23 \land P_{10}(s) \ge 0.45$ ($\ge 30$ pairs) \\
+ & Adaptive $\alpha$ slopes $\Delta_c$ & $0.40$ (default), $0.35$ (diverse zero-shot STS); zeroed if $\tilde{\alpha} < 0.02$ \\
+\midrule
+\textbf{Spectrum \& Anchors} & Eigenvalue floor $\varepsilon$ / blend $w_\mu$ & $\varepsilon = 10^{-5}$ / $w_\mu = 0.85$ \\
+ & Corpus pool $\mathcal{P}_{\mathrm{train}}$ & 20,000 texts (10k sentences + 10k docs from \texttt{Train}) \\
+ & Target-cov eligibility & $n_{\mathrm{uniq}} \ge 300 \land N \ge 400$ \\
+\midrule
+\textbf{Ablation Modes} & \texttt{none} / \texttt{center} / \texttt{static\_whiten} & Raw pass-through / $\alpha = 0$ centering / fixed $\alpha = 0.50, \gamma = 0.001$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\FloatBarrier

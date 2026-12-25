@@ -1,0 +1,84 @@
+\section{FinModernBERT-base: Parameter-Efficient Domain Adaptation}
+\label{sec:dapt}
+
+Atop the pre-tokenized chronological windows of the Yahoo Finance News corpus (\Cref{sec:corpus}), we implement the first modeling stage: continued masked language modeling via low-rank adaptation of all linear layers (\textit{all-linear LoRA-DAPT}). This method transfers financial terminology and discourse patterns into a compact long-context encoder on a single \SI{16}{\giga\byte} consumer GPU, followed by algebraic weight merging into a monolithic \model{FinModernBERT-\allowbreak base} checkpoint with zero inference overhead.
+
+\subsection{ModernBERT-base Architecture}
+\label{sec:dapt_arch}
+
+We adopt \model{answerdotai/ModernBERT-base} (149M parameters)~\cite{Warner2024ModernBERT} as our backbone, combining compact inference efficiency with native long-context modeling:
+
+\begin{itemize}
+    \item \textbf{Transformer blocks and linear projections.} The encoder comprises 22 transformer layers with hidden dimension $d = 768$ and zero internal dropout (\texttt{dropout = 0.0}). Each layer contains a fused attention projection (\texttt{Wqkv}), an attention output projection (\texttt{Wo}), and a GeGLU MLP block (input projection \texttt{Wi} and output projection \texttt{Wo}).
+    \item \textbf{Long-context attention and positional encoding.} Native support for up to 8,192 tokens is provided by Rotary Position Embeddings (RoPE), alternating local sliding-window and global attention, and native FlashAttention~2 support.
+    \item \textbf{Frozen tokenizer.} The original \model{ModernBERT} BPE tokenizer ($|V| = 50{,}368$ tokens) and input embedding matrix are kept strictly fixed without vocabulary expansion, avoiding destabilization of the frozen backbone and preserving full structural compatibility of the merged checkpoint.
+\end{itemize}
+
+Anchoring adaptation within the \model{ModernBERT} family enables our experimental evaluation (\Cref{sec:results}) to isolate the effect of the adaptation regime from confounding differences in tokenizer design, positional encoding, or base pre-training.
+
+\subsection{All-Linear LoRA Adaptation}
+\label{sec:dapt_lora}
+
+For each frozen linear weight matrix $W \in \mathbb{R}^{d_{\mathrm{out}} \times d_{\mathrm{in}}}$, \method{LoRA}~\cite{hu2022lora} adds a low-rank update with standard $\alpha/r$ scaling (bias terms frozen):
+\begin{equation}
+    W' = W + \Delta W = W + \frac{\alpha}{r} B A, \qquad A \in \mathbb{R}^{r \times d_{\mathrm{in}}}, \; B \in \mathbb{R}^{d_{\mathrm{out}} \times r},
+    \label{eq:lora}
+\end{equation}
+which is merged algebraically into $W$ after training to yield a standard 149M checkpoint with zero inference overhead. Motivated by scaling and regularization analyses of low-rank adaptation~\cite{schulman2025lora,biderman2024lora}, our DAPT design enforces four choices:
+
+\begin{enumerate}
+    \item \textbf{All-linear layer coverage.} Rather than adapting only attention query--value matrices, we attach adapters to every linear projection across all 22 layers---including MLP blocks that hold most factual capacity: 22 \texttt{Wqkv}, 22 \texttt{Wi}, and 44 \texttt{Wo} modules (\textbf{88 linear modules}, totaling \textbf{6,758,400 trainable parameters}, or \textbf{4.32\%} of the 156.4M wrapped parameter graph at $r = 32$).
+    \item \textbf{Elevated learning-rate scale.} Due to the multiplicative $B A$ parameterization, optimal peak learning rates for \method{LoRA} are roughly an order of magnitude higher than full-parameter encoder fine-tuning.
+    \item \textbf{Compact effective batch size.} Because large batch sizes widen the optimization gap between \method{LoRA} and full fine-tuning regardless of rank, we keep the effective batch size small at \textbf{8 sequences} per step.
+    \item \textbf{Structural regularization and memory footprint.} Freezing $W$ and constraining $\Delta W$ to a rank-$r$ subspace reduces optimizer-state memory to fit a single \SI{16}{\giga\byte} GPU while limiting general-domain representation drift.
+\end{enumerate}
+
+\subsection{Masked Language Modeling Objective}
+\label{sec:dapt_mlm}
+
+Domain adaptation minimizes the standard masked language modeling (MLM) cross-entropy loss over the set of masked token positions $\mathcal{M}$ in each sequence $x = (x_1, \dots, x_L)$:
+\begin{equation}
+    \mathcal{L}_{\mathrm{MLM}}(\theta_{\mathrm{LoRA}}) = -\frac{1}{|\mathcal{M}|} \sum_{i \in \mathcal{M}} \log P_{\theta_0 + \Delta\theta}\!\left(x_i \mid \tilde{x}\right),
+    \label{eq:mlm}
+\end{equation}
+where $\theta_0$ denotes the frozen \model{ModernBERT-\allowbreak base} weights, $\Delta\theta$ denotes the trainable parameters across the 88 \method{LoRA} modules, and $\tilde{x}$ is constructed by corrupting non-special tokens at rate $p_{\mathrm{mask}} = 0.15$ using the canonical 80\% \texttt{[MASK]} / 10\% random vocabulary token / 10\% unchanged policy~\cite{devlin2019bert}. Three batching and masking rules govern training stability and evaluation fidelity:
+
+\begin{itemize}
+    \item \textbf{No sequence packing.} Across training windows, the median length is \textbf{780 tokens}, the 90th percentile is \textbf{1,875 tokens}, and only \textbf{4.15\%} reach the 4,096-token ceiling. We deliberately avoid packing multiple short articles into a single sequence to prevent spurious cross-document attention across unrelated issuers and market events, relying instead on dynamic per-batch padding to a multiple of 8 (\texttt{pad\_to\_multiple\_of = 8}) for efficient tensor-core utilization.
+    \item \textbf{Dynamic training masks with NaN guard.} Masks are resampled dynamically on every training step. For very short sequences where independent Bernoulli draws occasionally select zero tokens, a fallback guard forces at least one eligible non-special token to be masked, eliminating degenerate \texttt{NaN} cross-entropy steps.
+    \item \textbf{Deterministic frozen validation masks.} Because dynamic re-masking introduces evaluation variance across checkpoints, validation masks are pre-generated once prior to training with fixed random seeds on subsets drawn from the chronological \texttt{Valid} split (a 128-window monitoring slice for frequent checkpoint evaluation and a 512-window final validation slice). This protocol yields an exact zero-step baseline for unadapted \model{ModernBERT-\allowbreak base} (with adapters disabled) and guarantees that all runs and ablations are compared on identical masked positions.
+\end{itemize}
+
+\subsection{Training Configuration}
+\label{sec:dapt_config}
+
+Core adaptation hyperparameters ($\eta, r$) were selected via single-factor pilot sweeps on a deterministic 5\% subset of training windows evaluated on the frozen validation masks, sweeping peak learning rates $\eta \in \{10^{-4}, 3\times 10^{-4}, 5\times 10^{-4}\}$ (at $r = 32, \alpha = 32$) and ranks $r \in \{16, 32, 64\}$ (at $\eta = 5\times 10^{-4}, \alpha = 32$). Quantitative ablation trajectories appear in \Cref{sec:ablations}, and full-corpus results in \Cref{sec:results}. \Cref{tab:dapt_config} summarizes the final full-scale DAPT setup.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Training configuration for \model{FinModernBERT-base} (all-linear LoRA-DAPT).}
+\label{tab:dapt_config}
+\begin{tabularx}{\textwidth}{@{} l l L @{}}
+\toprule
+\textbf{Category} & \textbf{Parameter} & \textbf{Value} \\
+\midrule
+\multirow{3}{*}{\textbf{Base \& Data}} & Base model / BPE vocab & \model{ModernBERT-base} (149M) / 50,368 tokens \\
+ & Max window / epochs & 4,096 tokens / 1 epoch ($\sim$137,051 steps) \\
+ & Micro-batch / accum. / eff. & 4 / 2 / \textbf{8} sequences \\
+\midrule
+\multirow{3}{*}{\textbf{Optimization}} & Optimizer / peak LR / sched. & \texttt{AdamW} / \textbf{$5\times 10^{-4}$} / Cosine (5\% warmup) \\
+ & Weight decay / grad clip & 0.01 / \texttt{max\_grad\_norm = 1.0} \\
+ & MLM masking & $p_{\mathrm{mask}} = 0.15$ (80/10/10; dynamic train / frozen valid) \\
+\midrule
+\multirow{3}{*}{\textbf{LoRA}} & Target modules (88 layers) & \texttt{Wqkv} (22), \texttt{Wi} (22), \texttt{Wo} (44) \\
+ & Rank $r$ / scale $\alpha$ / dropout & 32 / 32 ($\alpha/r = 1.0$) / \textbf{0.0} \\
+ & Trainable parameters & \textbf{6,758,400} (4.32\%) $\to$ algebraic merge into 149M \\
+\midrule
+\textbf{Compute} & GPU / precision / memory & 1$\times$ RTX 5070 Ti (\SI{16}{\giga\byte}) / BF16 + TF32 / FlashAttn-2 + GradCkpt \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Disabling adapter dropout reflects the single-epoch regime over unique windows (preventing memorization) and matches \model{ModernBERT}'s dropout-free architecture. The final checkpoint is selected by minimum validation cross-entropy on the frozen masks prior to algebraic weight merging.

@@ -1,0 +1,132 @@
+\section{Experimental Results}
+\label{sec:results}
+
+This section reports the empirical outcomes for \textbf{RQ1--RQ4} under the unified evaluation protocol defined in \Cref{sec:setup}. Mechanistic explanations, hyperparameter sweeps, post-hoc ablations, and failure analysis follow in \Cref{sec:ablations}.
+
+\subsection{RQ1: Parameter-Efficient Domain Adaptation}
+\label{sec:res_rq1}
+
+Over a single epoch of all-linear \method{LoRA-DAPT} ($\sim$1.5B tokens, 6.76M trainable parameters), validation MLM cross-entropy on the frozen chronological \texttt{Valid} masks dropped by \textbf{23.63\%} ($1.0023 \rightarrow 0.7655$), cutting masked-token perplexity by \textbf{21.09\%} ($2.7245 \rightarrow 2.1501$) monotonically across $\sim$137K steps (\Cref{fig:dapt_curve}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/dapt}
+\caption{Validation MLM cross-entropy trajectory during single-epoch all-linear \method{LoRA-DAPT} of \model{FinModernBERT-base} ($\sim$1.5B financial tokens, $r=32$, $\eta=5\times 10^{-4}$) on a single RTX~5070~Ti (\SI{16}{\giga\byte}).}
+\label{fig:dapt_curve}
+\end{figure}
+
+\Cref{tab:dapt_finmteb} compares FinMTEB transfer across the unadapted backbone, our merged 149M checkpoint, and the 395M full-DAPT \model{FinModernBERT-large}~\cite{finmodernbert_large}. \model{FinModernBERT-base} improves on \model{ModernBERT-base} in six of seven categories (26 of 35 datasets) and wins 20 of 35 datasets over the $2.65\times$ larger 395M baseline (parity on 35-task micro average: $32.85$ vs.\ $32.87$), with the largest gains in Reranking, STS, and Summarization while all three MLM encoders remain depressed in Retrieval ($<7$).
+
+\takeaway{RQ1}{All-linear \method{LoRA-DAPT} (4.32\% trainable params, 1$\times$\SI{16}{\giga\byte} GPU) surpasses 395M full DAPT trained on 5.65B tokens ($38.41$ vs.\ $37.61$ Macro Avg), showing that low-rank updates curb representation drift.}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\caption{Domain adaptation comparison on the 35-dataset English FinMTEB benchmark (all models evaluated locally under the unified 8,192-token harness). \best{Bold} denotes best and \second{underlined} denotes second best per column.}
+\label{tab:dapt_finmteb}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{} l c c *{7}{r} r r @{}}
+\toprule
+\textbf{Model} & \textbf{Params (Trainable)} & \textbf{DAPT Tokens / GPU} & \textbf{Retr.} & \textbf{Class.} & \textbf{Clust.} & \textbf{Rerank.} & \textbf{STS} & \textbf{Summ.} & \textbf{Pair.} & \textbf{Macro Avg} & \textbf{Macro CV} \\
+\midrule
+\model{ModernBERT-base} & 149M (---) & 0 / --- & 4.89 & 53.67 & 22.70 & 52.20 & \best{45.77} & \second{23.38} & 56.51 & 37.02 & 49.89 \\
+\model{FinModernBERT-large} & 395M (395M, Full) & 5.65B / 2$\times$3090 & \best{6.58} & \second{54.70} & \best{27.80} & \second{52.22} & 42.34 & 23.02 & \best{56.60} & \second{37.61} & \best{46.71} \\
+\oursrow \model{FinModernBERT-base} (Ours) & 149M (6.76M, LoRA) & 1.5B / 1$\times$5070~Ti & \second{6.18} & \best{54.71} & \second{23.80} & \best{57.91} & \second{44.90} & \best{24.79} & \second{56.59} & \best{38.41}\gain{+1.39} & \second{48.77} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{RQ2: Training-Free Adaptive Geometric Calibration}
+\label{sec:res_rq2}
+
+Applying \method{AdaWhite} directly to frozen \model{FinModernBERT-base} (\Cref{tab:embedding_benchmark}, \emph{Ours} block) improves all seven categories without a single gradient update, led by Reranking, Summarization, Retrieval, and STS (already exceeding lexical \model{BOW}). Controlled ablations against \texttt{+Center} and static \texttt{+White} follow in \Cref{sec:ablation_posthoc}.
+
+\takeaway{RQ2}{Training-free \method{AdaWhite} raises frozen \model{FinModernBERT-base} by $+11.90$ Macro Avg ($38.41 \to 50.31$) and cuts Macro CV from $48.77\%$ to $34.46\%$, proving that much post-MLM degradation is purely geometric.}
+
+\subsection{RQ3: Multi-Adapter Contrastive Learning}
+\label{sec:res_rq3}
+
+Training five decoupled \method{LoRA} spaces via \method{FinTAGCL} over frozen \model{FinModernBERT-base} lifts uncalibrated \model{FinModernBERT-embed} to \textbf{63.16} Macro Avg ($+24.75$) and halves Macro CV to \textbf{24.91\%}, with substantial gains across every branch including the strictly teacher-free \adapter{lora\_sts} (\Cref{tab:embedding_benchmark}). Composing \method{AdaWhite} atop \model{FinModernBERT-embed} improves six categories (most notably STS and PairClassification) while leaving Reranking untouched, completing a monotonic single-GPU progression of $+28.50$ Macro Avg from unadapted \model{ModernBERT-base} ($37.02 \to 65.52$).
+
+\takeaway{RQ3}{Single-corpus, zero-LLM-synthesis \method{FinTAGCL} lifts Macro Avg to $63.16$, and \method{AdaWhite} adds a further $+2.36$ to $65.52$ (CV $22.62\%$)---a synergy where static whitening fails (\Cref{sec:ablation_posthoc}).}
+
+\subsection{RQ4: Comparison with Existing Embedding Models}
+\label{sec:res_rq4}
+
+\Cref{tab:embedding_benchmark} benchmarks our milestones against 14 external models on FinMTEB:
+\begin{itemize}
+    \item \textbf{Overall quality (Macro Avg).} Uncalibrated \model{FinModernBERT-embed} ($63.16$) matches 568M \model{bge-m3} and 7.85B \model{NV-Embed v2} while outperforming 7.1B \model{bge-en-icl} and 395M \model{FinModernBERT-embed-large-v1}. With \method{AdaWhite}, our 149M model ranks \textbf{2nd overall (65.52)}, outperforming every evaluated open-weight general-purpose 7B embedder at $\sim 47\times$ smaller scale and trailing only 7B financial \model{FinE5} ($67.70$).
+    \item \textbf{Cross-category balance (Macro CV) and profile.} Both \model{FinModernBERT-embed} variants post the two lowest dispersion scores overall (\textbf{22.62\%} and \textbf{24.91\%}, vs.\ $26.86\%$ for \model{FinE5} and $27.10\%$--$30.24\%$ for general 7B models). With \method{AdaWhite}, our model ranks \textbf{1st in STS} ($53.90$), \textbf{2nd in Classification and Summarization}, near-parity for 2nd in PairClassification, and strong in Reranking; remaining gaps concentrate in Retrieval and Clustering (\Cref{sec:ablation_limits}).
+\end{itemize}
+
+\takeaway{RQ4}{At 149M parameters, \model{FinModernBERT-embed} + \method{AdaWhite} ranks 2nd overall on FinMTEB ($65.52$), beats every open-weight 7B general embedder, leads STS ($53.90$), and sets the lowest Macro CV ($22.62\%$).}
+
+\begin{table}[t]
+    \centering
+    \caption{Performance comparison of base, general-purpose, financial-domain, and proposed models across the seven English FinMTEB categories. \best{Bold} denotes best and \second{underlined} denotes second best per column; lower Macro CV is better.}
+    \label{tab:embedding_benchmark}
+
+    \setlength{\tabcolsep}{4.6pt}
+    \renewcommand{\arraystretch}{1.14}
+    \footnotesize
+
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{} >{\sffamily}l r r r *{7}{r} @{}}
+        \toprule
+        & \multicolumn{1}{c}{\textbf{Size}}
+        & \multicolumn{1}{c}{\textbf{Overall}}
+        & \multicolumn{1}{c}{\textbf{Macro CV}}
+        & \multicolumn{7}{c}{\textbf{Task Category Averages (\%)}} \\
+        \cmidrule(lr){2-2}\cmidrule(lr){3-3}\cmidrule(lr){4-4}\cmidrule(lr){5-11}
+        \normalfont\textbf{Model}
+        & \textbf{(Params)}
+        & \textbf{(\%)}
+        & \textbf{(\%)}
+        & \textbf{Retr.}
+        & \textbf{Class.}
+        & \textbf{Clust.}
+        & \textbf{Rerank.}
+        & \textbf{STS}
+        & \textbf{Summ.}
+        & \textbf{Pair.} \\
+        \midrule
+        \tabgroup{11}{Base Models}
+        BOW & $\lvert V\rvert$ & 45.00 & 46.17 & 20.80 & 47.00 & 25.50 & 76.30 & 48.50 & 25.80 & 71.40 \\
+        BERT (CLS) & 110M & 34.20 & 64.79 & 2.10 & 55.00 & 17.40 & 39.30 & 37.90 & 16.90 & 71.10 \\
+        ModernBERT-base$^{\dagger}$ & 149M & 37.02 & 49.89 & 4.89 & 53.67 & 22.70 & 52.20 & 45.77 & 23.38 & 56.51 \\
+        \midrule
+        \tabgroup{11}{General-Purpose Embedding Models}
+        all-MiniLM-L12-v2 & 33.4M & 59.20 & 35.88 & 67.00 & 59.90 & 55.40 & 96.80 & 30.50 & 33.00 & 71.70 \\
+        instructor-base & 110M & 57.40 & 32.01 & 47.30 & 62.10 & 53.00 & 97.30 & 37.30 & 43.10 & 61.40 \\
+        bge-large-en-v1.5 & 335M & 63.40 & 29.60 & 67.50 & 64.40 & 57.30 & 98.30 & 34.00 & 48.60 & 74.00 \\
+        bge-m3 & 568M & 63.20 & 28.78 & 64.60 & 65.70 & 54.30 & 97.90 & 37.40 & 48.00 & \second{74.50} \\
+        bge-en-icl & 7.1B & 61.60 & 30.24 & 57.70 & 65.70 & 57.40 & \best{99.00} & 32.30 & 52.00 & 67.40 \\
+        NV-Embed v2 & 7.85B & 63.20 & 27.45 & \second{70.60} & 63.90 & \best{61.00} & 98.20 & 37.40 & 51.00 & 60.40 \\
+        gte-Qwen1.5-7B-instruct & 7B & 63.80 & 27.10 & 63.60 & 64.40 & \second{58.50} & \second{98.90} & 37.60 & 53.50 & 70.00 \\
+        e5-mistral-7b-instruct & 7B & 64.80 & 27.13 & 67.50 & 64.50 & 57.80 & 98.80 & 38.00 & 52.70 & 73.90 \\
+        \midrule
+        \tabgroup{11}{Financial-Domain Models}
+        FinBERT & 110M & 42.10 & 50.66 & 11.00 & 59.20 & 28.30 & 64.00 & 42.00 & 20.10 & 69.70 \\
+        FinModernBERT-embed-large-v1 & 395M & 60.70 & 25.86 & 50.20 & 62.30 & 51.30 & 96.10 & 44.40 & \best{58.80} & 61.70 \\
+        FinE5 & 7B & \best{67.70} & 26.86 & \best{71.10} & \best{75.70} & 56.50 & \best{99.00} & 43.40 & 48.00 & \best{80.10} \\
+        \midrule
+        \tabgroup{11}{Ours (149M Backbone, Single 16\,GB GPU)$^{\dagger}$}
+        \oursrow FinModernBERT-base & 149M$^{*}$ & 38.41 & 48.77 & 6.18 & 54.71 & 23.80 & 57.91 & 44.90 & 24.79 & 56.59 \\
+        \oursrow FinModernBERT-base + \normalfont\method{AdaWhite} & 149M$^{*}$ & 50.31 & 34.46 & 28.32 & 54.91 & 28.81 & 83.25 & \second{51.13} & 48.49 & 57.28 \\
+        \oursrow FinModernBERT-embed & 149M$^{*}$ & 63.16 & \second{24.91} & 57.57 & 65.89 & 49.22 & 96.90 & 47.27 & 55.28 & 70.00 \\
+        \oursrow \textbf{FinModernBERT-embed} + \normalfont\textbf{\method{AdaWhite}} & 149M$^{*}$ & \second{65.52} & \best{22.62} & 59.64 & \second{66.16} & 49.90 & 96.90 & \best{53.90} & \second{57.74} & 74.40 \\
+        \bottomrule
+    \end{tabular}%
+    }
+
+    \vspace{3pt}
+    \begin{minipage}{\textwidth}
+        \scriptsize
+        \textit{Note.}
+        $^{\dagger}$Evaluated locally under our unified 8,192-token harness; all other baselines are from the official FinMTEB leaderboard~\cite{tang-yang-2025-finmteb}.
+        $^{*}$All proposed models share the 149M \model{ModernBERT-base} backbone (active inference size remains 149M after adapter merging).
+        Intermediate post-hoc ablations (\texttt{+Center}, \texttt{+White}) appear in \Cref{tab:posthoc_ablation}.
+    \end{minipage}
+\end{table}

@@ -1,0 +1,73 @@
+{
+  "dataset_revision": "521d56feabadda80b11d6adcc6b335d4c5ad8285",
+  "evaluation_time": 20.89748787879944,
+  "kg_co2_emissions": null,
+  "mteb_version": "1.12.49",
+  "scores": {
+    "test": [
+      {
+        "accuracy": 0.7652,
+        "f1": 0.6951648664732045,
+        "f1_weighted": 0.7834788520323454,
+        "hf_subset": "default",
+        "languages": [
+          "eng-Latn"
+        ],
+        "main_score": 0.7652,
+        "scores_per_experiment": [
+          {
+            "accuracy": 0.782,
+            "f1": 0.7330011051887017,
+            "f1_weighted": 0.7890263531814801
+          },
+          {
+            "accuracy": 0.794,
+            "f1": 0.7052432197467664,
+            "f1_weighted": 0.8090443735478279
+          },
+          {
+            "accuracy": 0.763,
+            "f1": 0.684097723097127,
+            "f1_weighted": 0.7778846433810336
+          },
+          {
+            "accuracy": 0.736,
+            "f1": 0.6631434753059502,
+            "f1_weighted": 0.7517989400764529
+          },
+          {
+            "accuracy": 0.775,
+            "f1": 0.708359010767058,
+            "f1_weighted": 0.7925835483523599
+          },
+          {
+            "accuracy": 0.733,
+            "f1": 0.6609232219195667,
+            "f1_weighted": 0.7620686364041176
+          },
+          {
+            "accuracy": 0.699,
+            "f1": 0.6450356259218726,
+            "f1_weighted": 0.7366371270793635
+          },
+          {
+            "accuracy": 0.821,
+            "f1": 0.7467306702830947,
+            "f1_weighted": 0.8307976791077227
+          },
+          {
+            "accuracy": 0.806,
+            "f1": 0.7356113558926917,
+            "f1_weighted": 0.8230398145233516
+          },
+          {
+            "accuracy": 0.743,
+            "f1": 0.6695032566092153,
+            "f1_weighted": 0.761907404669744
+          }
+        ]
+      }
+    ]
+  },
+  "task_name": "ESGClassification"
+}

@@ -1,0 +1,134 @@
+\section{FinTAGCL: Single-Corpus Multi-Adapter Contrastive Learning}
+\label{sec:fintagcl}
+
+Post-processing with \method{AdaWhite} (\Cref{sec:adawhite}) removes post-MLM anisotropy but hits the ceiling of linear operators: an affine map cleans up existing signal, yet cannot learn asymmetric ``short query--long report'' matching or geometrically separate antonymous financial polarity (\textit{profit} vs.\ \textit{loss}). To overcome this limit, we introduce \method{FinTAGCL} (\textit{Financial Task-Aware Graph Contrastive Learning}), a contrastive specialization recipe built atop the frozen \model{FinModernBERT-\allowbreak base} backbone (149M, \Cref{sec:dapt}) that produces \model{FinModernBERT-\allowbreak embed} as five independent \method{LoRA} spaces.
+
+\subsection{Overview and Design Principles}
+\label{sec:fintagcl-overview}
+
+Unlike general-purpose 7B embedders and multi-adapter systems such as \model{Jina-v3}/\model{v5} (\Cref{sec:related_adapters}), which rely on hundreds of millions of heterogeneous external pairs and generative LLM synthesis, \method{FinTAGCL} follows a \textit{single-corpus, multi-adapter, zero-LLM-synthesis} paradigm:
+
+\begin{enumerate}
+  \item \textbf{Single specialization stage over DAPT.} All five branches start from one merged \model{FinModernBERT-\allowbreak base} checkpoint without external labeled datasets (e.g., MS~MARCO, NLI) and without LLM-generated synthetic text.
+  \item \textbf{Structural separation of conflicting geometries.} Rather than a monolithic compromise space or separate query/passage adapters, the model pairs one asymmetric \adapter{lora\_retrieval} adapter (with text prefixes) with four dedicated spaces for STS, PairClassification, Classification, and Clustering.
+  \item \textbf{Transparent teacher role and teacher-free proof-of-concept.} Eliminating generative LLM text synthesis and external paired datasets is distinct from compact scalar/vector distillation: in four branches (\adapter{lora\_retrieval}, \adapter{lora\_pair}, \adapter{lora\_classification}, and \adapter{lora\_clustering}), the frozen dense teacher \model{Jasper-\allowbreak Token-\allowbreak Compression-600M}~\cite{jasper_600m} supplies solely real-valued $\ell_2$-normalized vectors and scalar similarity scores over our news corpus. The fifth branch, \adapter{lora\_sts}, is trained completely \textit{teacher-free}, directly validating that graph--lexical supervision works without teacher distillation.
+  \item \textbf{Chronological and hyperparameter discipline on one GPU.} Contrastive training uses a leak-free subset of the Yahoo Finance News corpus (\Cref{sec:corpus}): $50\%$ of \texttt{Train} ($\approx 538.6\text{K}$ articles) and $2.5\%$ of the chronologically later \texttt{Valid} split ($\approx 3.17\text{K}$ articles), enforcing $\max(t_{\mathrm{train}}) \le \min(t_{\mathrm{valid}})$. All loss weights, filtering thresholds, and checkpoint selections are tuned exclusively on internal proxy metrics over this chronological \texttt{Valid} split---never on FinMTEB---and the entire pipeline up to $8{,}192$ tokens fits within a single \SI{16}{\giga\byte} consumer GPU.
+\end{enumerate}
+
+\subsection{Corpus-Derived Weak Supervision}
+\label{sec:fintagcl-signals}
+
+The same unlabeled news corpus generates five task-aligned training signals tailored to the geometry of the corresponding FinMTEB categories:
+
+\begin{itemize}
+  \item \textbf{Asymmetric multi-view documents (\adapter{lora\_retrieval}).} To prevent overfitting to headlines, each step dynamically mixes three live query--passage views: (1)~\textit{Title $\to$ Body} ($45\%$), stripping verbatim headline duplication from the opening of the body; (2)~\textit{Concept/metric $\to$ window} ($20\%$), deterministically extracting a term definition, capitalized financial concept, or ``metric + reporting period'' span (e.g., \textit{adjusted EBITDA Q3 2024}) with a passage centered around the match; and (3)~\textit{Inverse Cloze Task}~\cite{lee2019latent} ($35\%$), promoting the most fact-dense sentence (numbers, percentages, and financial metrics) to the query and keeping the remaining text as the passage.
+  \item \textbf{Graph positive groups (\adapter{lora\_sts}).} Within \texttt{Train} and \texttt{Valid} independently, mutual $k$NN edges (\Cref{sec:fintagcl-graph}) are weighted by dense, rank, and lexical channels; each anchor retains up to $M = 5$ strongest positives with edge weight $w_{uv} \ge 0.55$.
+  \item \textbf{Sentence pool and deterministic contrasts (\adapter{lora\_pair}).} Up to $5$ sentences per document ($35$--$320$ characters, context up to $128$ tokens) are sampled. The pool combines cross-document teacher $k$NN pairs ($45\%$), random cross-document pairs ($35\%$), and deterministic financial contrasts (up to $35\text{K}$ source sentences): rule-based edits flip polarity (\textit{rose} $\leftrightarrow$ \textit{fell}, \textit{profit} $\leftrightarrow$ \textit{loss}, \textit{beat} $\leftrightarrow$ \textit{missed}, \textit{upgraded} $\leftrightarrow$ \textit{downgraded}) and/or perturb a numeric value by a multiplier from $\{0.35, 1.85, 2.40\}$. To preserve natural contextual overlap, the teacher similarity target for edited pairs is capped at $0.78$.
+  \item \textbf{Mid-spectrum PCA pseudo-clusters and FOMC/FLS contrasts (\adapter{lora\_classification}).} Leading principal components of sentence embeddings are dominated by topic and issuer, pulling opposite-polarity statements about the same company together. We discard the top $4$ principal components of teacher embeddings and run $K$-Means on the next $48$ $\ell_2$-normalized components (PC~5--52), obtaining up to $K = 1{,}000$ pragmatic pseudo-clusters capturing rhetoric and modality. Additionally, a stratified sample of monetary-policy FOMC sentences ($14\text{K}$), forward-looking statements FLS ($14\text{K}$), and general sentences ($16\text{K}$) undergoes a single grammatically safe polarity, negation, or temporal-modality edit (\textit{hawkish} $\leftrightarrow$ \textit{dovish}, \textit{will remain} $\leftrightarrow$ \textit{remained}, \textit{expects to} $\leftrightarrow$ \textit{does not expect to}). Teacher filtering ($\cos < 0.965$) retains up to $22\text{K}$ informative contrasts.
+  \item \textbf{Two-level spherical clustering and local crops (\adapter{lora\_clustering}).} Hierarchical spherical $K$-Means (\texttt{cuML}) is fit on centered, $\ell_2$-normalized teacher document vectors: up to $K_{\mathrm{fine}} = 1{,}024$ fine clusters whose centroids aggregate into $K_{\mathrm{coarse}} = 128$ coarse super-clusters. Hard inter-cluster negatives use positive-aware \method{TopK-PercPos} filtering~\cite{moreira2024nv}: for each fine cluster $c$, we gather the $15$ nearest fine clusters from \textit{other} coarse groups whose $[0,1]$-scaled centroid similarity is strictly below $0.95$ times the mean intra-cluster density $\bar{t}_{\mathrm{intra}}(c)$. Random local crops ($\sim 1{,}800$ characters) are extracted on the fly for multi-granularity self-distillation.
+\end{itemize}
+
+\subsection{Mutual \texorpdfstring{$k$}{k}NN Graph and Temporal Negatives}
+\label{sec:fintagcl-graph}
+
+Graph and temporal signals derive from a single directed nearest-neighbor graph. Frozen \model{FinModernBERT-\allowbreak base} encodes document bodies (up to $8{,}192$ tokens, mean pooling, $\ell_2$-normalization), and a FAISS \texttt{IndexHNSWFlat} index (inner product, $M = 32$, $\text{efConstruction} = 200$, $\text{efSearch} = 128$) retrieves $k = 100$ nearest neighbors per document (excluding self). The graph serves three roles:
+
+\begin{enumerate}
+  \item \textbf{Mutual edges (mutual $k$NN).} Pair $(u, v)$ forms a mutual edge if $v \in \mathcal{N}_{100}(u)$ and $u \in \mathcal{N}_{100}(v)$. Bidirectional agreement suppresses anisotropic hubs and is used strictly within each split to construct \adapter{lora\_sts} positives and (with $\vert{}\Delta t\vert{} > 48\,\text{h}$) as a false-negative guard for \adapter{lora\_clustering} and document pools.
+  \item \textbf{48-hour temporal hygiene.} In financial news, graph-linked articles published within $\vert{}\Delta t\vert{} \le 48\,\text{h}$ typically report the same corporate event. In \adapter{lora\_retrieval}, such pairs (alongside bidirectional top-$5$ directed $k$NN neighbors) are masked out of the contrastive denominator to avoid penalizing duplicates; the same $48$-hour barrier (plus excluding top-$3$ DAPT neighbors) is enforced during teacher hard-negative mining.
+  \item \textbf{Temporal hard negatives ($90$--$180$ days).} Training pairs appearing in the tail of the directed neighbor list ($\text{rank}_{\text{idx}} \ge 20$, positions $21$--$100$) yet separated by $90\,\text{d} \le \vert{}\Delta t\vert{} \le 180\,\text{d}$ often cover different quarterly filings of the same issuer---sharing near-identical vocabulary while carrying distinct facts and figures. Each \adapter{lora\_retrieval} anchor receives one explicit hard negative: with probability $65\%$ from centered teacher semantic neighbors (ranks $4$--$80$, up to $32$ candidates per document) and with probability $35\%$ from temporal negatives.
+\end{enumerate}
+
+\subsection{Lexical Signal Extraction}
+\label{sec:fintagcl-lexical}
+
+Dense transformer representations tend to smooth over exact financial anchors---tickers, currencies, percentages, and reporting periods---causing even 7B models to trail Bag-of-Words on financial STS. \method{FinTAGCL} injects lexical sensitivity through two independent channels:
+
+\begin{itemize}
+  \item \textbf{Independent corpus TF-IDF (\adapter{lora\_sts}).} Alongside the mutual $k$NN graph, a corpus-level unigram/bigram TF-IDF model (exact vectorization and sparse GPU CSR settings in \Cref{app:fintagcl-systems}) computes sparse cosine similarity $s_{\mathrm{lex}}(u, v)$ for every mutual edge. After $[P_5, P_{95}]$ percentile scaling, it receives the dominant weight $0.50$ in the positive edge weight (\Cref{sec:fintagcl-losses}), transferring lexical precision to the dense encoder without a teacher.
+  \item \textbf{Learnable lexical head in \method{M3 Self-KD} (\adapter{lora\_retrieval}).} A lightweight linear projection $w_m = \operatorname{ReLU}(W_{\mathrm{lex}}\mathbf{h}_m)$ over valid non-special final-layer token states $\mathbf{h}_m$ produces sparse $\ell_2$-normalized term weights over the current batch vocabulary. Trained with an auxiliary contrastive loss plus $\ell_1$ sparsity regularization, it contributes weight $0.25$ to the composite \method{M3 Self-KD} teacher~\cite{chen2024bgem3} and is discarded after training, leaving a purely dense vector at inference.
+\end{itemize}
+
+\subsection{Task-Specific LoRA Adapters}
+\label{sec:fintagcl-adapters}
+
+Five independent \textit{all-linear} \method{LoRA} adapters (\Cref{sec:dapt_lora}) are trained over the frozen \model{FinModernBERT-\allowbreak base} ($d = 768$, $22$ layers): all $88$ linear modules (\texttt{Wqkv}, \texttt{Wi}, \texttt{Wo}), rank $r = 32$, scaling $\alpha = 32$ ($\alpha/r = 1.0$), roughly $6.76\text{M}$ trainable parameters per adapter, and \texttt{lora\_dropout = 0.05} to regularize repeated passes over sentences and cluster groups.
+
+The \adapter{lora\_retrieval} adapter serves all three asymmetric FinMTEB categories (\textit{Retrieval}, \textit{Reranking}, and \textit{Summarization}) via ``\texttt{query: }'' and ``\texttt{passage: }'' prefixes; the other four map one-to-one to \textit{STS}, \textit{PairClassification}, \textit{Classification}, and \textit{Clustering}. At inference, exactly one adapter is active (and may be algebraically merged into a standard $149\text{M}$ checkpoint), while all auxiliary training heads (Ridge projections, lexical head, learnable cluster prototypes) are discarded. \Cref{tab:fintagcl-adapters} summarizes the training configuration.
+
+\begin{table}[t]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \renewcommand{\arraystretch}{1.15}
+  \caption{Training configuration and checkpoint-selection criteria for the five \method{FinTAGCL} adapters. All branches use \texttt{AdamW} (weight decay $0.01$, gradient clip $1.0$, validation every $500$ steps). Auxiliary heads use elevated learning rates: $3{\cdot}10^{-4}$ (\adapter{lora\_retrieval}), $5{\cdot}10^{-4}$ (\adapter{lora\_classification}), and $10^{-4}$ with zero weight decay for clustering prototypes.}
+  \label{tab:fintagcl-adapters}
+  \begin{tabularx}{\textwidth}{@{}l
+    >{\hsize=0.95\hsize}L
+    >{\hsize=0.85\hsize}L
+    c
+    >{\hsize=1.00\hsize}L
+    >{\hsize=1.05\hsize}L
+    >{\hsize=1.15\hsize}L@{}}
+    \toprule
+    \textbf{Adapter} & \textbf{FinMTEB Categories} & \textbf{Teacher} & \textbf{Ctx.\ (tok.)} & \textbf{Logical Batch} & \textbf{Budget / LR (sched.)} & \textbf{Selection Metric (\texttt{Valid})$^{\ast}$} \\
+    \midrule
+    \adapter{lora\_retrieval} & Retrieval, Rerank., Summ. & \model{Jasper-600M} + M3 Self-KD & $\le 8{,}192$ & $32$ anchors ($+32$ HN) & $1$ ep.\ / $5{\cdot}10^{-5}$ (cos, $5\%$) & $0.7\,\text{nDCG@10}+0.3\,\text{MRR@10}$ ($512$ mixed q.) \\
+    \adapter{lora\_sts} & STS & None (\textit{teacher-free}) & $\le 8{,}192$ & $4$ anchors ($\le 24$ docs) & $\le 25\text{K}$ st.\ / $5{\cdot}10^{-5}$ (lin, $5\%$) & $-\mathcal{L}_{\mathrm{val}}$ ($\le 128$ val batches) \\
+    \adapter{lora\_pair} & PairClassification & \model{Jasper-600M} & $\le 128$ & $64$ pairs & $\le 15\text{K}$ st.\ / $10^{-4}$ (cos, $5\%$) & $0.5(\rho_{\text{S}}+r_{\text{P}})$ ($512$ pairs) \\
+    \adapter{lora\_classification} & Classification & \model{Jasper-600M} & $\le 128$ & $16{\times}6$ cl.\ $+40$ pairs & $\le 10\text{K}$ st.\ / $7.5{\cdot}10^{-5}$ (cos, $5\%$) & $0.5\,\text{LP}_{\text{acc}}+0.25\,\text{band}_{0.88}+0.25\,\text{align}$ \\
+    \adapter{lora\_clustering} & Clustering & \model{Jasper-600M} + local crops & $512/8{,}192$ & $12$ cl.\ $\times 4$ docs & $\le 10\text{K}$ st.\ / $5{\cdot}10^{-5}$ (cos, $5\%$) & $0.5(V_{\text{fine}}+V_{\text{coarse}})$ ($\le 2{,}048$ docs) \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2pt}
+  \begin{minipage}{\textwidth}
+  \scriptsize $^{\ast}$Validation proxy definitions: $\rho_{\text{S}}, r_{\text{P}}$ are Spearman and Pearson correlations; $\text{LP}_{\text{acc}}$, $\text{band}_{0.88}$, and $\text{align}$ denote linear-probe accuracy on \texttt{Valid} pseudo-clusters, contrast-pair cosine separation relative to $0.88$, and teacher difference-vector alignment; $V_{\text{fine}}$ and $V_{\text{coarse}}$ denote V-measure on fine and coarse \texttt{Valid} clusters.
+  \end{minipage}
+\end{table}
+
+\subsection{Contrastive Loss Functions and Distillation}
+\label{sec:fintagcl-losses}
+
+Let $s(\mathbf{u}, \mathbf{v}) = \mathbf{u}^\top \mathbf{v}$ denote cosine similarity between $\ell_2$-normalized embeddings. Whenever student ($d = 768$) and teacher ($d_t$) dimensions must be aligned (\adapter{lora\_retrieval}, \adapter{lora\_classification}), a linear projection $W_{\mathrm{proj}} \in \mathbb{R}^{d_t \times d}$ is initialized before step~$0$ with the closed-form Ridge solution ($\lambda_{\mathrm{reg}} = 10$; \Cref{app:fintagcl-common}) to prevent initial gradient shock. Across branches, relational distillation reuses a single masked, temperature-scaled KL operator~\cite{hinton2015distilling} formally specified together with all terms and masks in \Cref{app:fintagcl}.
+
+\begin{enumerate}
+  \item \textbf{\adapter{lora\_retrieval} (asymmetric search and \method{M3 Self-KD}).} Bidirectional masked InfoNCE~\cite{oord2018cpc} is combined with cosine feature alignment, document and query--document relational distillation, \method{Margin-MSE} gap calibration~\cite{hofstatter2020marginmse}, and \method{M3 Self-KD}~\cite{chen2024bgem3} fusing dense \model{Jasper-600M}, the learnable lexical head, and late-interaction \method{ColBERT MaxSim}~\cite{khattab2020colbert} (\Cref{app:fintagcl-retrieval}):
+  \begin{equation}
+  \begin{aligned}
+    \mathcal{L}_{\mathrm{retr}}
+      &= \mathcal{L}_{\mathrm{bi}} + 0.25\,\mathcal{L}_{\mathrm{align}} + 0.70\,\mathcal{L}_{\mathrm{relKD}} + 0.90\,\mathcal{L}_{\mathrm{Q2D\text{-}KD}} \\
+      &\quad + 1.50\,\mathcal{L}_{\mathrm{MarginMSE}} + 0.40\,\mathcal{L}_{\mathrm{M3\text{-}KD}} + 0.15\,\mathcal{L}_{\mathrm{lex\text{-}NCE}} + 5{\cdot}10^{-5}\,\mathcal{L}_{\mathrm{lex\text{-}L1}}.
+  \end{aligned}
+  \end{equation}
+
+  \item \textbf{\adapter{lora\_sts} (teacher-free graph-weighted Multi-Positive InfoNCE).} Each mutual edge $(u, v)$ receives a three-channel weight combining percentile-scaled DAPT similarity, exponential rank decay ($\tau_r = 10$), and dominant corpus TF-IDF ($0.50$):
+  \begin{equation}
+    w_{uv} = \operatorname{clip}\!\big(0.30\,q_{\mathrm{emb}}(u,v) + 0.20\,q_{\mathrm{rank}}(u,v) + 0.50\,q_{\mathrm{lex}}(u,v),\,0,\,1\big).
+  \end{equation}
+  Positive groups $P(a)$ ($\vert{}P(a)\vert{} \le 5$, $w_{ap} \ge 0.55$, normalized weights $\tilde{w}_{ap}$) are optimized with a weighted \method{SupCon}-style objective~\cite{khosla2020supcon} over in-batch negatives $\mathcal{C}_{\mathrm{allowed}}(a)$ excluding directed top-$100$ $k$NN neighbors (\Cref{app:fintagcl-sts}):
+  \begin{equation}
+    \mathcal{L}_{\mathrm{STS}} = -\frac{1}{|\mathcal{A}|}\sum_{a \in \mathcal{A}}\sum_{p \in P(a)} \tilde{w}_{ap} \log \frac{\exp\!\big(s(\mathbf{z}_a, \mathbf{z}_p)/\tau\big)}{\sum_{u \in \mathcal{C}_{\mathrm{allowed}}(a)} \exp\!\big(s(\mathbf{z}_a, \mathbf{z}_u)/\tau\big)}, \quad \tau = 0.05.
+  \end{equation}
+
+  \item \textbf{\adapter{lora\_pair} (boundary-weighted \method{CoSENT} with decaying calibration).} On ordered pairs $\mathcal{P} = \{(i, j) : t_i - t_j > 0.005\}$, \method{CoSENT} ranking~\cite{huang2024cosent} applies sigmoid weighting $\tilde{w}_i$ around the decision threshold ($c = 0.60$, $\lambda = 3.0$) together with \method{Smooth L1} calibration~\cite{girshick2015fastrcnn} whose weight decays linearly as $\eta(\text{step}) : 0.30 \to 0.05$ (\Cref{app:fintagcl-pair}):
+  \begin{equation}
+    \mathcal{L}_{\mathrm{pair}} = \log\!\left(1 + \sum_{(i,j)\in\mathcal{P}} \tilde{w}_i \exp\!\big(20(s_j - s_i)\big)\right) + \eta(\text{step})\,\mathcal{L}_{\mathrm{SmoothL1}}(s, t).
+  \end{equation}
+
+  \item \textbf{\adapter{lora\_classification} (pragmatics--topic disentanglement).} Combines feature and relational distillation, \method{SupCon}~\cite{khosla2020supcon} over mid-spectrum PCA pseudo-clusters (PC~5--52), directional difference-vector alignment $\mathcal{L}_{\mathrm{diff}}$, and an angular margin penalty $\mathcal{L}_{\mathrm{angular}}$ ($m = 0.84$) on FOMC/FLS contrasts (\Cref{app:fintagcl-cls}):
+  \begin{equation}
+    \mathcal{L}_{\mathrm{cls}} = 1.50\,\mathcal{L}_{\mathrm{feat}} + 1.00\,\mathcal{L}_{\mathrm{relKD}} + 1.00\,\mathcal{L}_{\mathrm{SupCon}} + 1.35\,\mathcal{L}_{\mathrm{diff}} + 1.15\,\mathcal{L}_{\mathrm{angular}}.
+  \end{equation}
+
+  \item \textbf{\adapter{lora\_clustering} (hierarchy, graph safety, and uniformity).} Jointly optimizes two-level spherical prototypes with label smoothing~\cite{szegedy2016rethinking}, graph-safe \method{SupCon} with \method{TopK-PercPos} ($0.95$)~\cite{moreira2024nv}, local-crop self-distillation $\mathcal{L}_{\mathrm{crop\text{-}KD}}$, and hyperspherical Uniformity ($t = 2.0$)~\cite{wang2020understanding} (\Cref{app:fintagcl-clust}):
+  \begin{equation}
+    \mathcal{L}_{\mathrm{clust}} = \mathcal{L}_{\mathrm{proto}} + 0.50\,\mathcal{L}_{\mathrm{safe\text{-}SupCon}} + 0.35\,\mathcal{L}_{\mathrm{crop\text{-}KD}} + 0.15\,\mathcal{L}_{\mathrm{uniform}}.
+  \end{equation}
+\end{enumerate}
+
+\subsection{Memory-Efficient Training}
+\label{sec:fintagcl-memory}
+
+Contrastive training up to $8{,}192$ tokens creates conflicting demands: stable gradients require large logical batches, whereas retaining autograd graphs across dozens of long documents far exceeds \SI{16}{\giga\byte} VRAM. To keep peak memory bounded across all five branches, \method{FinTAGCL} adopts \method{GradCache}~\cite{gao2021scaling}: Pass~1 encodes length-sorted microbatches without gradients to cache embeddings and compute exact full-batch loss gradients $\mathbf{g} = \partial\mathcal{L}/\partial\mathbf{Z}$, and Pass~2 replays each microbatch with activation checkpointing to backpropagate $\sum_i \mathbf{z}_i^\top \mathbf{g}_i$ at constant peak VRAM. Long-context throughput is further maintained via ragged (unpadded) token packing for \method{M3 Self-KD}, streaming out-of-core embedding caches, and alternating short/long contexts in \adapter{lora\_clustering}. Low-level systems details---exact RNG replay ordering, per-branch microbatch shapes, chunked \texttt{scatter\_reduce\_} kernels, tiled preprocessing buffers, sparse GPU CSR TF-IDF parameters, and \texttt{memmap} layouts---are documented in \Cref{app:fintagcl-systems}.
+
+Quantitative evaluation of \model{FinModernBERT-\allowbreak embed} and its combination with \method{AdaWhite} across the $35$ FinMTEB datasets is reported in \Cref{sec:results}.

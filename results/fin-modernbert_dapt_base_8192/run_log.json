@@ -1,0 +1,9 @@
+[
+  {
+    "task": "MInDS14EnClustering",
+    "type": "Clustering",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.05
+  }
+]

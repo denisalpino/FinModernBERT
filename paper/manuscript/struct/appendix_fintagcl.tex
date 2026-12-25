@@ -1,0 +1,181 @@
+\section{Complete FinTAGCL Loss and Systems Specification}
+\label{app:fintagcl}
+
+This appendix provides the complete mathematical formulation of all five contrastive objectives summarized in \Cref{sec:fintagcl-losses}, along with the low-level memory and systems engineering details referenced in \Cref{sec:fintagcl-lexical,sec:fintagcl-memory}.
+
+\subsection{Common Notation and Operators}
+\label{app:fintagcl-common}
+
+Let $\mathbf{z} = \mathbf{h}/(\|\mathbf{h}\|_2 + \varepsilon) \in \mathbb{S}^{d-1}$ ($d = 768$, $\varepsilon = 10^{-8}$) denote a mean-pooled, $L_2$-normalized student embedding (\model{FinModernBERT-\allowbreak base} + active \method{LoRA}), $\mathbf{t} \in \mathbb{S}^{d_t-1}$ the frozen \model{Jasper-\allowbreak Token-\allowbreak Compression-600M} teacher embedding, $s(\mathbf{u}, \mathbf{v}) = \mathbf{u}^\top \mathbf{v}$ cosine similarity, and $\operatorname{sg}(\cdot)$ stop-gradient. For dimension alignment (\adapter{lora\_retrieval}, \adapter{lora\_classification}), a linear projection $W_{\mathrm{proj}} \in \mathbb{R}^{d_t \times d}$ (discarded at inference) is initialized before step~$0$ via closed-form Ridge regression on calibration matrices $X \in \mathbb{R}^{N_{\mathrm{cal}} \times d}$ and $Y \in \mathbb{R}^{N_{\mathrm{cal}} \times d_t}$ ($N_{\mathrm{cal}} \le 12\text{K}$ docs / $20\text{K}$ sentences), defining $\tilde{\mathbf{z}} = W_{\mathrm{proj}}\mathbf{z} / (\|W_{\mathrm{proj}}\mathbf{z}\|_2 + \varepsilon)$:
+\begin{equation}
+  W_{\mathrm{proj}}^\top = (X^\top X + \lambda_{\mathrm{reg}} I_d)^{-1} X^\top Y, \qquad \lambda_{\mathrm{reg}} = 10.
+\end{equation}
+For matrices $S, T \in \mathbb{R}^{N \times M}$ and binary mask $\mathcal{M} \in \{0,1\}^{N \times M}$, define the masked row-softmax and KL distillation operator~\cite{hinton2015distilling} (with $\mathcal{M}_{\mathrm{off}} = \mathbf{1}_{N\times N} - I_N$):
+\begin{align}
+  p_{ij}(A;\tau,\mathcal{M})
+    &= \frac{\mathcal{M}_{ij}\exp(A_{ij}/\tau)}{\sum_{k=1}^{M}\mathcal{M}_{ik}\exp(A_{ik}/\tau)}, \\
+  \mathcal{L}_{\mathrm{KL}}(S,T;\tau_s,\tau_t,\mathcal{M})
+    &= \frac{1}{N}\sum_{i=1}^{N}\sum_{j=1}^{M} p_{ij}(T;\tau_t,\mathcal{M})\log\frac{p_{ij}(T;\tau_t,\mathcal{M})}{p_{ij}(S;\tau_s,\mathcal{M})}.
+\end{align}
+
+\subsection{Retrieval (\texorpdfstring{\texttt{lora\_retrieval}}{lora\_retrieval})}
+\label{app:fintagcl-retrieval}
+
+A logical batch holds $B = 32$ triplets $\{(q_i, d_i^+, d_i^-)\}_{i=1}^{B}$ with queries $\mathbf{Q} \in \mathbb{R}^{B \times d}$ (``\texttt{query: }''), pooled documents $\mathbf{D} = [\mathbf{d}_1^+, \dots, \mathbf{d}_B^+, \mathbf{d}_1^-, \dots, \mathbf{d}_B^-]^\top \in \mathbb{R}^{2B \times d}$ (``\texttt{passage: }''), teacher matrices $\mathbf{T}_q, \mathbf{T}_d$, and similarities $S_{qd} = \mathbf{Q}\mathbf{D}^\top$, $T_{qd} = \mathbf{T}_q\mathbf{T}_d^\top$, $S_{dd} = \mathbf{D}\mathbf{D}^\top$, $T_{dd} = \mathbf{T}_d\mathbf{T}_d^\top$. The mask $\mathcal{M}_{\mathrm{allow}} \in \{0,1\}^{B \times 2B}$ (left $B \times B$ block $\mathcal{M}_{\mathrm{allow}}^{(B)}$) sets $\mathcal{M}_{ij} = 1$ iff $j = i$, or else (i)~$\operatorname{doc}(j) \ne \operatorname{doc}(i)$, (ii)~no graph edge links them with $|\Delta t| \le 48\,\text{h}$, and (iii)~neither lies in the other's top-$5$ directed $k$NN list.
+
+With $\tau_{\mathrm{retr}} = 0.03$, bidirectional InfoNCE~\cite{oord2018cpc}, feature alignment, relational/Q2D KL distillation, and \method{Margin-MSE}~\cite{hofstatter2020marginmse} are:
+\begin{align}
+  \mathcal{L}_{q\to d}
+    &= -\frac{1}{B}\sum_{i=1}^{B}\log\frac{\exp(S_{qd,ii}/\tau_{\mathrm{retr}})}{\sum_{j=1}^{2B}\mathcal{M}_{ij}\exp(S_{qd,ij}/\tau_{\mathrm{retr}})}, \\
+  \mathcal{L}_{d\to q}
+    &= -\frac{1}{B}\sum_{i=1}^{B}\log\frac{\exp(S_{qd,ii}/\tau_{\mathrm{retr}})}{\sum_{k=1}^{B}\mathcal{M}_{ik}^{(B)}\exp(S_{qd,ki}/\tau_{\mathrm{retr}})}, \\
+  \mathcal{L}_{\mathrm{bi}}
+    &= 0.75\,\mathcal{L}_{q\to d} + 0.25\,\mathcal{L}_{d\to q}, \\
+  \mathcal{L}_{\mathrm{align}}
+    &= \frac{1}{2B}\sum_{i=1}^{B}(1 - \tilde{\mathbf{q}}_i^\top \mathbf{t}_{q,i})
+       + \frac{1}{4B}\sum_{j=1}^{2B}(1 - \tilde{\mathbf{d}}_j^\top \mathbf{t}_{d,j}), \\
+  \mathcal{L}_{\mathrm{relKD}}
+    &= \mathcal{L}_{\mathrm{KL}}(S_{dd}, T_{dd}; 0.05, 0.08, \mathcal{M}_{\mathrm{off}}), \\
+  \mathcal{L}_{\mathrm{Q2D\text{-}KD}}
+    &= \mathcal{L}_{\mathrm{KL}}(S_{qd}, T_{qd}; 0.05, 0.05, \mathbf{1}), \\
+  \mathcal{L}_{\mathrm{MarginMSE}}
+    &= \frac{1}{B}\sum_{i=1}^{B}\Big[(s(\mathbf{q}_i,\mathbf{d}_i^+) - s(\mathbf{q}_i,\mathbf{d}_i^-))
+       - (s(\mathbf{t}_{q,i},\mathbf{t}_{d,i}^+) - s(\mathbf{t}_{q,i},\mathbf{t}_{d,i}^-))\Big]^2.
+\end{align}
+
+For \method{M3 Self-KD}~\cite{chen2024bgem3} over valid non-special tokens $\mathcal{V}_x$ (vocab IDs $v_m$, hidden states $\mathbf{h}_m$), the lexical head computes $w_m(x) = \operatorname{ReLU}(W_{\mathrm{lex}}\mathbf{h}_m)$, max-pools per token ID $u_v(x) = \max_{m \in \mathcal{V}_x : v_m = v} w_m(x)$, $L_2$-normalizes $\hat{\mathbf{u}}(x)$, and sets $S^{\mathrm{lex}}_{ij} = \hat{\mathbf{u}}(q_i)^\top \hat{\mathbf{u}}(d_j)$, while \method{ColBERT MaxSim}~\cite{khattab2020colbert} computes row-centered $\bar{S}^{\mathrm{ColBERT}}_{ij}$ from $\hat{\mathbf{h}}_m = \mathbf{h}_m / (\|\mathbf{h}_m\|_2 + \varepsilon)$:
+\begin{align}
+  S^{\mathrm{ColBERT}}_{ij}
+    &= \frac{1}{|\mathcal{V}_{q_i}|}\sum_{m \in \mathcal{V}_{q_i}} \max_{n \in \mathcal{V}_{d_j}} \hat{\mathbf{h}}_{q_i,m}^\top \hat{\mathbf{h}}_{d_j,n},
+    \quad
+    \bar{S}^{\mathrm{ColBERT}}_{ij} = S^{\mathrm{ColBERT}}_{ij} - \frac{1}{2B}\sum_{k=1}^{2B} S^{\mathrm{ColBERT}}_{ik}, \\
+  \mathcal{L}_{\mathrm{lex\text{-}NCE}}
+    &= -\frac{1}{B}\sum_{i=1}^{B}\log\frac{\exp(S^{\mathrm{lex}}_{ii}/\tau_{\mathrm{m3}})}{\sum_{j=1}^{2B}\mathcal{M}_{ij}\exp(S^{\mathrm{lex}}_{ij}/\tau_{\mathrm{m3}})},
+    \quad
+    \mathcal{L}_{\mathrm{lex\text{-}L1}} = \frac{1}{3B}\sum_{x \in \mathcal{B}_{q\cup d}}\frac{1}{|\mathcal{V}_x|}\sum_{m \in \mathcal{V}_x} w_m(x), \\
+  P_{\mathrm{M3}}
+    &= 0.55\,p(T_{qd};\tau_{\mathrm{m3}},\mathbf{1})
+       + 0.25\,p(\operatorname{sg}(S^{\mathrm{lex}});\tau_{\mathrm{m3}},\mathbf{1})
+       + 0.20\,p(\operatorname{sg}(\bar{S}^{\mathrm{ColBERT}});\tau_{\mathrm{m3}},\mathbf{1}), \\
+  \mathcal{L}_{\mathrm{M3\text{-}KD}}
+    &= \frac{1}{B}\sum_{i=1}^{B}\sum_{j=1}^{2B} P_{\mathrm{M3},ij}\log\frac{P_{\mathrm{M3},ij}}{p_{ij}(S_{qd};\tau_{\mathrm{m3}},\mathbf{1})}, \qquad \tau_{\mathrm{m3}} = 0.05.
+\end{align}
+
+\subsection{Semantic Textual Similarity (\texorpdfstring{\texttt{lora\_sts}}{lora\_sts})}
+\label{app:fintagcl-sts}
+
+Within each split, mutual edges $\mathcal{E}_{\mathrm{mut}} = \{(u, v) : v \in \mathcal{N}_{100}(u) \land u \in \mathcal{N}_{100}(v)\}$ with $1$-indexed ranks $r_u(v), r_v(u) \in \{1, \dots, 100\}$ are scored using split percentiles $P_5^{(\cdot)}, P_{95}^{(\cdot)}$:
+\begin{align}
+  q_k(u,v) &= \operatorname{clip}\!\left(\frac{s_k(u,v) - P_5^{k}}{P_{95}^{k} - P_5^{k}},\,0,\,1\right) \qquad (k \in \{\mathrm{emb}, \mathrm{lex}\}), \\
+  q_{\mathrm{rank}}(u,v) &= \exp\!\left(-\frac{(r_u(v)-1) + (r_v(u)-1)}{2\tau_r}\right) \qquad (\tau_r = 10).
+\end{align}
+Each anchor $a$ keeps up to $M = 5$ mutual neighbors $P(a)$ with $w_{ap} \ge 0.55$ and re-normalized weights $\tilde{w}_{ap} = w_{ap} / \sum_{p' \in P(a)} w_{ap'}$. A batch $\mathcal{B}$ packs $B_a = 4$ anchors $\mathcal{A}$ and their groups ($|\mathcal{B}| \le 24$). The denominator $\mathcal{C}_{\mathrm{allowed}}(a) = P(a) \cup \{z \in \mathcal{B} \setminus (\{a\} \cup P(a)) : z \notin \mathcal{N}_{100}(a) \land a \notin \mathcal{N}_{100}(z)\}$ feeds $\mathcal{L}_{\mathrm{STS}}$ in \Cref{sec:fintagcl-losses}.
+
+\subsection{Pair Classification (\texorpdfstring{\texttt{lora\_pair}}{lora\_pair})}
+\label{app:fintagcl-pair}
+
+On $B = 64$ pairs with student scores $s_i$ and teacher targets $t_i$ (capped at $0.78$ for deterministic contrasts), let $\mathcal{P} = \{(i, j) : t_i - t_j > 0.005\}$, $c = 0.60$, $\lambda = 3.0$, $T_w = 0.10$, and $\alpha_s = 20$. Defining boundary weights $w_i = 1 + \lambda\,\sigma((t_i - c)/T_w)$ and $\tilde{w}_i = w_i / \big(\frac{1}{|\mathcal{P}|}\sum_{(i',j')\in\mathcal{P}} w_{i'}\big)$, \method{CoSENT}~\cite{huang2024cosent} (set to $0$ if $\mathcal{P} = \varnothing$) and \method{Smooth L1}~\cite{girshick2015fastrcnn} read:
+\begin{align}
+  \mathcal{L}_{\mathrm{CoSENT}}
+    &= \operatorname{softplus}\!\left(\log\sum_{(i,j)\in\mathcal{P}}\exp\!\big(\alpha_s(s_j - s_i) + \log \tilde{w}_i\big)\right), \\
+  \mathcal{L}_{\mathrm{SmoothL1}}
+    &= \frac{1}{B}\sum_{i=1}^{B}\ell_{\beta=0.05}(s_i - t_i), \qquad
+    \ell_\beta(r) = \begin{cases} r^2/(2\beta), & |r| < \beta, \\ |r| - \beta/2, & |r| \ge \beta, \end{cases}
+\end{align}
+with linear decay $\eta(\text{step}) = 0.30 - 0.25 \cdot \text{step}/T_{\max}$.
+
+\subsection{Classification (\texorpdfstring{\texttt{lora\_classification}}{lora\_classification})}
+\label{app:fintagcl-cls}
+
+Each batch combines $N_{\mathrm{nat}} = 16 \times 6 = 96$ natural sentences $\{(x_i, y_i)\}$ from mid-spectrum PCA pseudo-clusters (PC~5--52, $K \le 1{,}000$) and $N_{\mathrm{con}} = 40$ contrast pairs $\{(x_k^{\mathrm{anc}}, x_k^{\mathrm{neg}})\}$ ($\cos < 0.965$). Letting $P(i) = \{p \ne i : y_p = y_i\}$, $A(i) = \{1, \dots, N_{\mathrm{nat}}\} \setminus \{i\}$, and normalized difference vectors $\Delta\tilde{\mathbf{z}}_k = \widehat{W_{\mathrm{proj}}(\mathbf{z}_k^{\mathrm{anc}} - \mathbf{z}_k^{\mathrm{neg}})}$, $\Delta\mathbf{t}_k = \widehat{\mathbf{t}_k^{\mathrm{anc}} - \mathbf{t}_k^{\mathrm{neg}}}$:
+\begin{align}
+  \mathcal{L}_{\mathrm{feat}}
+    &= \frac{1}{N_{\mathrm{nat}}}\sum_{i=1}^{N_{\mathrm{nat}}}(1 - \tilde{\mathbf{z}}_i^\top \mathbf{t}_i),
+    \qquad
+    \mathcal{L}_{\mathrm{relKD}} = \mathcal{L}_{\mathrm{KL}}(S_{\mathrm{nat}}, T_{\mathrm{nat}}; 0.07, 0.10, \mathcal{M}_{\mathrm{off}}), \\
+  \mathcal{L}_{\mathrm{SupCon}}
+    &= \frac{1}{N_{\mathrm{nat}}}\sum_{i=1}^{N_{\mathrm{nat}}}\frac{-1}{|P(i)|}\sum_{p\in P(i)}
+       \log\frac{\exp(s(\mathbf{z}_i,\mathbf{z}_p)/\tau_{\mathrm{sc}})}{\sum_{a\in A(i)}\exp(s(\mathbf{z}_i,\mathbf{z}_a)/\tau_{\mathrm{sc}})}
+    \qquad (\tau_{\mathrm{sc}} = 0.07), \\
+  \mathcal{L}_{\mathrm{diff}}
+    &= \frac{1}{N_{\mathrm{con}}}\sum_{k=1}^{N_{\mathrm{con}}}(1 - \Delta\tilde{\mathbf{z}}_k^\top \Delta\mathbf{t}_k),
+    \qquad
+    \mathcal{L}_{\mathrm{angular}} = \frac{1}{N_{\mathrm{con}}}\sum_{k=1}^{N_{\mathrm{con}}}\max\!\big(0,\,s(\mathbf{z}_k^{\mathrm{anc}}, \mathbf{z}_k^{\mathrm{neg}}) - 0.84\big).
+\end{align}
+
+\subsection{Clustering (\texorpdfstring{\texttt{lora\_clustering}}{lora\_clustering})}
+\label{app:fintagcl-clust}
+
+A batch contains $N = 12 \times 4 = 48$ documents with labels $(c_i^{\mathrm{fine}}, c_i^{\mathrm{coarse}})$, local crop embeddings $\mathbf{z}_i^{\mathrm{loc}}$, and teacher vectors $\mathbf{t}_i$. Learnable spherical prototypes $\hat{\mathbf{p}}_c^{(\mathrm{fine})}$ ($K_{\mathrm{fine}} = 1{,}024$) and $\hat{\mathbf{p}}_g^{(\mathrm{coarse})}$ ($K_{\mathrm{coarse}} = 128$) are initialized from student DAPT centroids and $L_2$-normalized every forward pass.
+
+With $t_{ij}^{(01)} = (1 + \mathbf{t}_i^\top \mathbf{t}_j)/2$, $P(i) = \{p \ne i : c_p^{\mathrm{fine}} = c_i^{\mathrm{fine}}\}$, and $\bar{t}_{\mathrm{pos}}^{(01)}(i) = \frac{1}{|P(i)|}\sum_{p \in P(i)} t_{ip}^{(01)}$, the safe-negative set $\mathcal{N}_{\mathrm{safe}}(i)$ keeps $j$ iff: (i)~$c_j^{\mathrm{coarse}} \ne c_i^{\mathrm{coarse}}$, (ii)~$(i, j) \notin \mathcal{E}_{\mathrm{mut}}^{>48\mathrm{h}}$, and (iii)~$t_{ij}^{(01)} < 0.95\,\bar{t}_{\mathrm{pos}}^{(01)}(i)$ (\method{TopK-PercPos}~\cite{moreira2024nv}). Using label smoothing $q_{ic}^{(\ell)} = 0.95\,\mathbb{I}[c = c_i^{(\ell)}] + 0.05/K_\ell$~\cite{szegedy2016rethinking}, $T^{\mathrm{hyb}} = 0.5\,\mathbf{T}\mathbf{T}^\top + 0.5\,\operatorname{sg}(\mathbf{Z}_{\mathrm{loc}}\mathbf{Z}_{\mathrm{loc}}^\top)$, and $\mathcal{U}_{\mathrm{safe}} = \{(i, j) : j \in \mathcal{N}_{\mathrm{safe}}(i)\}$ ($\tau_p = \tau_c = \tau_m = 0.07$, $t = 2.0$):
+\begin{align}
+  \mathcal{L}_{\mathrm{proto}}
+    &= \frac{1}{2}\sum_{\ell \in \{\mathrm{fine},\mathrm{coarse}\}}\left[
+       -\frac{1}{N}\sum_{i=1}^{N}\sum_{c=1}^{K_\ell} q_{ic}^{(\ell)}
+       \log\frac{\exp(\mathbf{z}_i^\top \hat{\mathbf{p}}_c^{(\ell)}/\tau_p)}{\sum_{c'=1}^{K_\ell}\exp(\mathbf{z}_i^\top \hat{\mathbf{p}}_{c'}^{(\ell)}/\tau_p)}
+       \right], \\
+  \mathcal{L}_{\mathrm{safe\text{-}SupCon}}
+    &= \frac{1}{N}\sum_{i=1}^{N}\frac{-1}{|P(i)|}\sum_{p\in P(i)}
+       \log\frac{\exp(s(\mathbf{z}_i,\mathbf{z}_p)/\tau_c)}{\sum_{z \in P(i) \cup \mathcal{N}_{\mathrm{safe}}(i)}\exp(s(\mathbf{z}_i,\mathbf{z}_z)/\tau_c)}, \\
+  \mathcal{L}_{\mathrm{crop\text{-}KD}}
+    &= \mathcal{L}_{\mathrm{KL}}(S, T^{\mathrm{hyb}}; \tau_m, \tau_m, \mathcal{M}_{\mathrm{off}}), \\
+  \mathcal{L}_{\mathrm{uniform}}
+    &= \log\!\left(\frac{1}{|\mathcal{U}_{\mathrm{safe}}|}\sum_{(i,j)\in\mathcal{U}_{\mathrm{safe}}}
+       \exp\!\big(-2t(1 - \mathbf{z}_i^\top \mathbf{z}_j)\big)\right).
+\end{align}
+
+\subsection{Loss Hyperparameter Summary}
+\label{app:fintagcl-summary}
+
+\Cref{tab:fintagcl-loss-hparams} consolidates all temperatures, scales, filtering thresholds, margins, and loss weights across the five \method{FinTAGCL} branches.
+
+\begin{table}[!htbp]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \renewcommand{\arraystretch}{1.15}
+  \caption{Summary of temperatures, margins, filters, and loss weights across the five \method{FinTAGCL} branches.}
+  \label{tab:fintagcl-loss-hparams}
+  \begin{tabularx}{\textwidth}{@{}l
+    >{\hsize=1.00\hsize\raggedright\arraybackslash}X
+    >{\hsize=0.75\hsize\raggedright\arraybackslash}X
+    >{\hsize=1.25\hsize\raggedright\arraybackslash}X
+    c@{}}
+    \toprule
+    \textbf{Branch} & \textbf{Term} & \textbf{Temp.\ / Scale} & \textbf{Thresholds, Margins, Filters} & \textbf{Weight} \\
+    \midrule
+    \adapter{lora\_retrieval} & $\mathcal{L}_{\mathrm{bi}}$ ($0.75\,q{\to}d + 0.25\,d{\to}q$) & $\tau_{\mathrm{retr}} = 0.03$ & $|\Delta t| \le 48\,\text{h}$, top-$5$ $k$NN & $1.00$ \\
+    & $\mathcal{L}_{\mathrm{align}}$ / $\mathcal{L}_{\mathrm{relKD}}$ / $\mathcal{L}_{\mathrm{Q2D\text{-}KD}}$ & $\tau_s{=}0.05$, $\tau_t{=}0.08/0.05$ & Ridge $\lambda_{\mathrm{reg}} = 10$ & $0.25/0.70/0.90$ \\
+    & $\mathcal{L}_{\mathrm{MarginMSE}}$ & --- & $65\%$ Jasper HN / $35\%$ $90$--$180\,\text{d}$ & $1.50$ \\
+    & $\mathcal{L}_{\mathrm{M3\text{-}KD}}$ / $\mathcal{L}_{\mathrm{lex\text{-}NCE}}$ / $\mathcal{L}_{\mathrm{lex\text{-}L1}}$ & $\tau_{\mathrm{m3}} = 0.05$ & $P_{\mathrm{M3}}$: $0.55 / 0.25 / 0.20$ & $0.40/0.15/5{\cdot}10^{-5}$ \\
+    \midrule
+    \adapter{lora\_sts} & $\mathcal{L}_{\mathrm{STS}}$ & $\tau = 0.05$, $\tau_r = 10$ & $w_{ap} \ge 0.55$, $M \le 5$, excl.\ top-$100$ $k$NN & $1.00$ \\
+    \midrule
+    \adapter{lora\_pair} & $\mathcal{L}_{\mathrm{CoSENT}}$ / $\mathcal{L}_{\mathrm{SmoothL1}}$ & $\alpha_s = 20$, $T_w = 0.10$ & $\delta{=}0.005$, $c{=}0.60$, $\lambda{=}3.0$, $\beta{=}0.05$, $t_{\max}{=}0.78$ & $1.00 / 0.30{\to}0.05$ \\
+    \midrule
+    \adapter{lora\_classification} & $\mathcal{L}_{\mathrm{feat}}$ / $\mathcal{L}_{\mathrm{relKD}}$ / $\mathcal{L}_{\mathrm{SupCon}}$ & $\tau_s{=}0.07$, $\tau_t{=}0.10$, $\tau_{\mathrm{sc}}{=}0.07$ & PC~5--52, $K \le 1{,}000$, Ridge $\lambda_{\mathrm{reg}} = 10$ & $1.50/1.00/1.00$ \\
+    & $\mathcal{L}_{\mathrm{diff}}$ / $\mathcal{L}_{\mathrm{angular}}$ & --- & filter $\cos < 0.965$, margin $m = 0.84$ & $1.35/1.15$ \\
+    \midrule
+    \adapter{lora\_clustering} & $\mathcal{L}_{\mathrm{proto}}$ / $\mathcal{L}_{\mathrm{safe\text{-}SupCon}}$ & $\tau_p = \tau_c = 0.07$ & $\epsilon_{\mathrm{ls}}{=}0.05$, TopK-PercPos $0.95$, $\mathcal{E}_{\mathrm{mut}}^{>48\mathrm{h}}$ & $1.00/0.50$ \\
+    & $\mathcal{L}_{\mathrm{crop\text{-}KD}}$ / $\mathcal{L}_{\mathrm{uniform}}$ & $\tau_m = 0.07$, $t = 2.0$ & $0.5\,\mathbf{T}\mathbf{T}^\top + 0.5\,\mathbf{Z}_{\mathrm{loc}}\mathbf{Z}_{\mathrm{loc}}^\top$ & $0.35/0.15$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\FloatBarrier
+
+\subsection{Systems and Memory Engineering}
+\label{app:fintagcl-systems}
+
+To ensure reproducible single-\SI{16}{\giga\byte} execution across all five \method{FinTAGCL} branches (\Cref{sec:fintagcl-lexical,sec:fintagcl-memory}), we document the low-level memory, caching, and sparse-computation parameters:
+
+\begin{itemize}
+  \item \textbf{\method{GradCache} microbatch shapes and full RNG replay ordering.} In long-context branches, inputs are sorted by token length and partitioned into microbatches of $16$ queries / $8$ documents (\adapter{lora\_retrieval}), $4$ documents (\adapter{lora\_sts}), or alternating $16$ documents at $512$ tokens and $2$ documents at $8{,}192$ tokens (\adapter{lora\_clustering}). During Pass~1 (\texttt{no\_grad}, activation checkpointing off), both CPU and CUDA RNG states are snapshotted immediately before each microbatch forward pass. After computing exact full-batch loss gradients $\mathbf{g} = \partial\mathcal{L}/\partial\mathbf{Z}$ on the cached embeddings, Pass~2 (activation checkpointing on) iterates over microbatches in the exact same order, restoring each saved CPU/CUDA RNG state prior to re-encoding to guarantee bitwise-identical dropout masks while backpropagating the surrogate $\sum_i \mathbf{z}_i^\top \mathbf{g}_i$.
+  \item \textbf{Ragged \method{M3 Self-KD} buffers and chunked \texttt{scatter\_reduce\_}.} Instead of materializing padded 3D/4D tensors up to $8{,}192$ tokens, Pass~1 in \adapter{lora\_retrieval} packs only valid non-special token states into flat ragged \texttt{BF16} buffers. Late-interaction \method{ColBERT MaxSim} accumulates token-level maxima in chunks of $128$ query tokens via \texttt{scatter\_reduce\_("amax")}, capping peak \method{M3} memory overhead below \SI{50}{MiB}.
+  \item \textbf{Streaming \texttt{memmap} layouts and tiled preprocessing buffers.} Frozen DAPT and teacher embeddings stream directly into FP16 \texttt{.npy} memory-mapped arrays (\texttt{memmap}) without materializing full FP32 matrices in host RAM. Mid-spectrum PCA covariance is accumulated in three streaming passes in FP64 on GPU, and teacher hard-negative mining executes in $512 \times 32{,}768$ matrix tiles on FP16 Tensor Cores.
+  \item \textbf{GPU CSR TF-IDF parameters.} For \adapter{lora\_sts}, sparse lexical edge similarities are computed with a GPU \texttt{TfidfVectorizer} over unigrams and bigrams (\texttt{sublinear\_tf=True}, \texttt{min\_df=2}, \texttt{max\_df=0.98}, up to $10^6$ features), fit on up to $65{,}536$ documents truncated to $32{,}768$ characters, with pairwise similarities over mutual graph edges evaluated via sparse GPU CSR matrix multiplication.
+  \item \textbf{Runtime flags and context alternation.} All branches run in \texttt{BF16} with \texttt{TF32}, FlashAttention~2, fused \texttt{AdamW}, and \texttt{PYTORCH\_CUDA\_ALLOC\_CONF=expandable\_segments:True}. In \adapter{lora\_clustering}, odd steps process $512$-token sequences without activation checkpointing while even steps process $8{,}192$-token sequences with checkpointing, balancing throughput and long-report alignment.
+\end{itemize}
+
+\FloatBarrier

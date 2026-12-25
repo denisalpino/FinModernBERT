@@ -1,0 +1,32 @@
+{
+  "dataset_revision": "036a3cbc49ce9e77af1832693a32bfdf6207bb57",
+  "evaluation_time": 218.44012475013733,
+  "kg_co2_emissions": null,
+  "mteb_version": "1.12.49",
+  "scores": {
+    "test": [
+      {
+        "cosine_pearson": 0.24099701981419605,
+        "cosine_spearman": 0.24415557776111652,
+        "euclidean_pearson": 0.23822003119441346,
+        "euclidean_spearman": 0.24415557776111652,
+        "hf_subset": "default",
+        "languages": [
+          "eng-Latn"
+        ],
+        "main_score": 0.24415557776111652,
+        "manhattan_pearson": 0.24151915561284837,
+        "manhattan_spearman": 0.24715867021415566,
+        "pearson": [
+          0.24099700632623186,
+          1.113198642521868e-14
+        ],
+        "spearman": [
+          0.24415557776111652,
+          4.878020521950517e-15
+        ]
+      }
+    ]
+  },
+  "task_name": "Ectsum"
+}

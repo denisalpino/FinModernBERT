@@ -1,0 +1,32 @@
+{
+  "dataset_revision": "0ca87ef0286fc1451841761a684548dc1ca36070",
+  "evaluation_time": 279.84210300445557,
+  "kg_co2_emissions": null,
+  "mteb_version": "1.12.49",
+  "scores": {
+    "test": [
+      {
+        "cosine_pearson": 0.548107675819868,
+        "cosine_spearman": 0.5532506990220191,
+        "euclidean_pearson": 0.5454717587017839,
+        "euclidean_spearman": 0.5532506990220191,
+        "hf_subset": "default",
+        "languages": [
+          "eng-Latn"
+        ],
+        "main_score": 0.5532506990220191,
+        "manhattan_pearson": 0.5450736196906639,
+        "manhattan_spearman": 0.5533950360277642,
+        "pearson": [
+          0.5481076838097411,
+          6.520285070438808e-157
+        ],
+        "spearman": [
+          0.5532506990220191,
+          1.9504384227686013e-160
+        ]
+      }
+    ]
+  },
+  "task_name": "FINDsum"
+}

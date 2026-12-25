@@ -1,0 +1,205 @@
+[
+  {
+    "task": "FinancialPhraseBankClassification",
+    "type": "Classification",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 59.73
+  },
+  {
+    "task": "FinSentClassification",
+    "type": "Classification",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 20.22
+  },
+  {
+    "task": "ESGClassification",
+    "type": "Classification",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 11.49
+  },
+  {
+    "task": "FiQAClassification",
+    "type": "Classification",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 5.15
+  },
+  {
+    "task": "FLSClassification",
+    "type": "Classification",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 10.43
+  },
+  {
+    "task": "FOMCClassification",
+    "type": "Classification",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 10.55
+  },
+  {
+    "task": "SemEva2017Classification",
+    "type": "Classification",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 5.05
+  },
+  {
+    "task": "FinancialFraudClassification",
+    "type": "Classification",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 150.35
+  },
+  {
+    "task": "HeadlineACPairClassification",
+    "type": "PairClassification",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 73.59
+  },
+  {
+    "task": "HeadlinePDDPairClassification",
+    "type": "PairClassification",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 73.88
+  },
+  {
+    "task": "HeadlinePDUPairClassification",
+    "type": "PairClassification",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 75.43
+  },
+  {
+    "task": "FinFactReranking",
+    "type": "Reranking",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 109.66
+  },
+  {
+    "task": "FiQA2018Reranking",
+    "type": "Reranking",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 90.35
+  },
+  {
+    "task": "HC3Reranking",
+    "type": "Reranking",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 73.52
+  },
+  {
+    "task": "FiQA2018Retrieval",
+    "type": "Retrieval",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 624.29
+  },
+  {
+    "task": "Apple10KRetrieval",
+    "type": "Retrieval",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 3.09
+  },
+  {
+    "task": "FinQARetrieval",
+    "type": "Retrieval",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 307.7
+  },
+  {
+    "task": "FinanceBenchRetrieval",
+    "type": "Retrieval",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 7.28
+  },
+  {
+    "task": "HC3Retrieval",
+    "type": "Retrieval",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 76.51
+  },
+  {
+    "task": "TATQARetrieval",
+    "type": "Retrieval",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 41.77
+  },
+  {
+    "task": "TheGoldmanEnRetrieval",
+    "type": "Retrieval",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 24.14
+  },
+  {
+    "task": "TradeTheEventEncyclopediaRetrieval",
+    "type": "Retrieval",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 222.32
+  },
+  {
+    "task": "USNewsRetrieval",
+    "type": "Retrieval",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 317.06
+  },
+  {
+    "task": "TradeTheEventNewsRetrieval",
+    "type": "Retrieval",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 457.95
+  },
+  {
+    "task": "FINAL",
+    "type": "STS",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 5.92
+  },
+  {
+    "task": "FinSTS",
+    "type": "STS",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 5.27
+  },
+  {
+    "task": "Ectsum",
+    "type": "Summarization",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 130.75
+  },
+  {
+    "task": "FINDsum",
+    "type": "Summarization",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 171.38
+  },
+  {
+    "task": "FNS2022sum",
+    "type": "Summarization",
+    "adapter": "lora_clustering",
+    "status": "ok",
+    "sec": 485.37
+  }
+]

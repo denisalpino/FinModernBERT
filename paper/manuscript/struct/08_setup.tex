@@ -1,0 +1,61 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+This section defines the evaluation benchmark, baseline groups, aggregate metrics, unified inference protocol, and single-GPU reproducibility envelope used throughout \Cref{sec:results,sec:ablations}.
+
+\subsection{Benchmark and Evaluation Metrics}
+\label{sec:setup_benchmark}
+
+All embedding models are evaluated on the English subset of \textbf{FinMTEB}~\cite{tang-yang-2025-finmteb}, spanning \textbf{35 financial datasets} across seven functional categories. FinMTEB directly tests our core hypotheses (RQ1--RQ4): it pairs geometrically conflicting objectives (asymmetric long-document retrieval, symmetric lexical similarity, pragmatic classification, and topical clustering) with inputs ranging from single headlines to full SEC 10-K filings and earnings transcripts. \Cref{tab:finmteb_summary} summarizes the category breakdown, standard metrics, and adapter routing used by \model{FinModernBERT-\allowbreak embed}; the complete 35-dataset inventory is listed in \Cref{app:setup_details}.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Overview of the 35-dataset English FinMTEB benchmark, primary category metrics, and deterministic adapter routing for \model{FinModernBERT-embed}.}
+\label{tab:finmteb_summary}
+\begin{tabularx}{\textwidth}{@{} l c l l L @{}}
+\toprule
+\textbf{Category} & \textbf{Tasks} & \textbf{Primary Metric} & \textbf{Active Adapter} & \textbf{Input Prefixes} \\
+\midrule
+\textbf{Retrieval} & 10 & nDCG@10 & \adapter{lora\_retrieval} & ``\texttt{query: }'' / ``\texttt{passage: }'' \\
+\textbf{Classification} & 8 & Accuracy & \adapter{lora\_classification} & None \\
+\textbf{Clustering} & 6 & V-measure & \adapter{lora\_clustering} & None \\
+\textbf{Reranking} & 3 & MAP & \adapter{lora\_retrieval} & ``\texttt{query: }'' / ``\texttt{passage: }'' \\
+\textbf{Summarization} & 3 & Spearman $\rho$ & \adapter{lora\_retrieval} & ``\texttt{query: }'' / ``\texttt{passage: }'' \\
+\textbf{PairClassification} & 3 & Average Precision (AP) & \adapter{lora\_pair} & None \\
+\textbf{STS} & 2 & Spearman $\rho$ & \adapter{lora\_sts} & None \\
+\midrule
+\textbf{Total} & \textbf{35} & \textbf{Macro Avg / Macro CV} & \textbf{5 decoupled adapters} & \textbf{Asymmetric / Symmetric} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All FinMTEB scores are reported as percentages ($[0, 100]$). Because task counts vary sharply across categories (from 10 in Retrieval to 2 in STS), overall performance is measured by the equal-weighted \textbf{Macro Average} across the $C = 7$ category means $\bar{m}_c$, and cross-category balance is quantified by the \textbf{Macro Coefficient of Variation (Macro CV)} using the population standard deviation ($\mathrm{ddof} = 0$):
+\begin{equation}
+    \mathrm{MacroAvg} = \frac{1}{C}\sum_{c=1}^{C}\bar{m}_c,
+    \qquad
+    \mathrm{Macro\text{-}CV} = \frac{\sqrt{\frac{1}{C}\sum_{c=1}^{C}\left(\bar{m}_c - \mathrm{MacroAvg}\right)^2}}{\mathrm{MacroAvg}} \times 100\%,
+    \qquad C = 7.
+    \label{eq:macro_metrics}
+\end{equation}
+Lower Macro CV reflects more consistent performance across heterogeneous tasks; because a uniformly weak encoder can also exhibit low dispersion, Macro CV is always interpreted jointly with Macro Avg. For RQ1, domain adaptation quality is additionally tracked via MLM cross-entropy loss ($\mathcal{L}_{\mathrm{MLM}}$) on deterministic frozen masks drawn from the chronological \texttt{Valid} split (\Cref{sec:dapt_mlm}).
+
+\subsection{Baselines and Evaluation Protocol}
+\label{sec:setup_baselines}
+
+To evaluate RQ1--RQ4 transparently, we compare against four baseline groups while explicitly distinguishing locally executed runs from published leaderboard figures:
+
+\begin{itemize}
+    \item \textbf{Locally evaluated models (unified 8,192-token harness).} Unadapted \model{ModernBERT-\allowbreak base} (149M)~\cite{Warner2024ModernBERT}, external full-DAPT \model{FinModernBERT-\allowbreak large} (395M)~\cite{finmodernbert_large} (serving as the Full-DAPT reference for RQ1), and our proposed \model{FinModernBERT-\allowbreak base} (149M) and \model{FinModernBERT-\allowbreak embed} (149M + 5 \method{LoRA} adapters). Both proposed checkpoints are evaluated across four controlled post-processing regimes: \texttt{raw}, \texttt{+Center}, \texttt{+White} (static whitening), and \method{AdaWhite} (under the \texttt{unlabeled\_target} benchmark protocol; \Cref{sec:adawhite_protocols}).
+    \item \textbf{Official FinMTEB leaderboard~\cite{tang-yang-2025-finmteb}.} Base baselines (\model{BOW}, \model{BERT (CLS)}); general-purpose embedders spanning 33M to 7.85B parameters (\model{all-MiniLM-L12-v2}, \model{instructor-base}, \model{bge-large-en-v1.5}, \model{bge-m3}, \model{bge-en-icl}, \model{NV-Embed v2}, \model{gte-Qwen1.5-7B-instruct}, and \model{e5-mistral-7b-instruct}); and financial models (\model{FinBERT}~\cite{araci2019finbert,huang2023finbert}, \model{FinModernBERT-\allowbreak embed-\allowbreak large-v1}~\cite{finmodernbert_large}, and the 7B financial SOTA \model{FinE5}). The frozen distillation teacher \model{Jasper-\allowbreak Token-\allowbreak Compression-600M}~\cite{jasper_600m} was not locally benchmarked on FinMTEB.
+\end{itemize}
+
+All local evaluations run through a single standardized harness atop the official \texttt{finance\_mteb} package (\texttt{languages = ["eng"]}, \texttt{batch\_size = 16}, maximum context 8,192 tokens). Encoder forward passes execute in \texttt{BF16} with FlashAttention~2, whereas token mean-pooling (\texttt{FP32Pooling}), \method{AdaWhite} calibration, and final $\ell_2$-normalization run in \texttt{FP32} to prevent low-precision accumulation drift across multi-thousand-token filings. For \model{FinModernBERT-\allowbreak embed}, the active adapter is selected deterministically from the benchmark's \texttt{task.metadata.type} field (the standard multi-adapter evaluation protocol used by \model{Jina-v3}~\cite{sturua2024jina}) without inspecting test inputs or labels, automatically prepending ``\texttt{query: }'' and ``\texttt{passage: }'' prefixes for asymmetric categories (\Cref{tab:finmteb_summary}). Verification safeguards for weight merging and per-task calibration are detailed in \Cref{app:setup_details}.
+
+\subsection{Computational Budget and Reproducibility}
+\label{sec:setup_budget}
+
+The entire end-to-end pipeline---all-linear LoRA-DAPT over $\sim$1.5B tokens, FAISS HNSW graph indexing, corpus TF-IDF and teacher caching, five-adapter \method{FinTAGCL} training up to 8,192 tokens, and full 35-dataset FinMTEB evaluation---was executed on a \textbf{single consumer GPU: NVIDIA GeForce RTX 5070 Ti (\SI{16}{\giga\byte} VRAM, Blackwell \texttt{sm\_120})}. Peak memory remained within the \SI{16}{\giga\byte} budget across every stage via gradient checkpointing, microbatch accumulation, \method{GradCache}, and ragged \method{M3 Self-KD} (\Cref{tab:dapt_config,tab:fintagcl-adapters}, \Cref{sec:fintagcl-memory}).
+
+Reproducibility is enforced through a fixed global random seed (\texttt{seed = 42}), strict chronological corpus splits preventing future leakage, frozen MLM validation masks, and a persisted inductive calibration pool ($\mathcal{P}_{\mathrm{train}}$). Exact software versions, CUDA 13 build flags, harness assertions, and the full 35-dataset inventory are documented in \Cref{app:setup_details}; all corpus processing, training, calibration, and evaluation scripts along with both model checkpoints are prepared for open release.

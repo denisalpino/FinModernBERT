@@ -1,0 +1,247 @@
+[
+  {
+    "task": "FinancialPhraseBankClassification",
+    "type": "Classification",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.05
+  },
+  {
+    "task": "FinSentClassification",
+    "type": "Classification",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.05
+  },
+  {
+    "task": "ESGClassification",
+    "type": "Classification",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.06
+  },
+  {
+    "task": "FiQAClassification",
+    "type": "Classification",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.05
+  },
+  {
+    "task": "FLSClassification",
+    "type": "Classification",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.16
+  },
+  {
+    "task": "FOMCClassification",
+    "type": "Classification",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.06
+  },
+  {
+    "task": "SemEva2017Classification",
+    "type": "Classification",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.06
+  },
+  {
+    "task": "FinancialFraudClassification",
+    "type": "Classification",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.06
+  },
+  {
+    "task": "MInDS14EnClustering",
+    "type": "Clustering",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.09
+  },
+  {
+    "task": "ComplaintsClustering",
+    "type": "Clustering",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.06
+  },
+  {
+    "task": "PiiClustering",
+    "type": "Clustering",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.05
+  },
+  {
+    "task": "FinanceArxivS2SClustering",
+    "type": "Clustering",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.05
+  },
+  {
+    "task": "FinanceArxivP2PClustering",
+    "type": "Clustering",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.1
+  },
+  {
+    "task": "WikiCompany2IndustryClustering",
+    "type": "Clustering",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 0.06
+  },
+  {
+    "task": "HeadlineACPairClassification",
+    "type": "PairClassification",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 80.04
+  },
+  {
+    "task": "HeadlinePDDPairClassification",
+    "type": "PairClassification",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 79.14
+  },
+  {
+    "task": "HeadlinePDUPairClassification",
+    "type": "PairClassification",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 72.66
+  },
+  {
+    "task": "FinFactReranking",
+    "type": "Reranking",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 116.97
+  },
+  {
+    "task": "FiQA2018Reranking",
+    "type": "Reranking",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 98.95
+  },
+  {
+    "task": "HC3Reranking",
+    "type": "Reranking",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 79.51
+  },
+  {
+    "task": "FiQA2018Retrieval",
+    "type": "Retrieval",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 687.57
+  },
+  {
+    "task": "Apple10KRetrieval",
+    "type": "Retrieval",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 16.22
+  },
+  {
+    "task": "FinQARetrieval",
+    "type": "Retrieval",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 408.53
+  },
+  {
+    "task": "FinanceBenchRetrieval",
+    "type": "Retrieval",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 26.21
+  },
+  {
+    "task": "HC3Retrieval",
+    "type": "Retrieval",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 100.18
+  },
+  {
+    "task": "TATQARetrieval",
+    "type": "Retrieval",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 60.13
+  },
+  {
+    "task": "TheGoldmanEnRetrieval",
+    "type": "Retrieval",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 35.29
+  },
+  {
+    "task": "TradeTheEventEncyclopediaRetrieval",
+    "type": "Retrieval",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 238.88
+  },
+  {
+    "task": "USNewsRetrieval",
+    "type": "Retrieval",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 336.54
+  },
+  {
+    "task": "TradeTheEventNewsRetrieval",
+    "type": "Retrieval",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 464.9
+  },
+  {
+    "task": "FINAL",
+    "type": "STS",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 6.58
+  },
+  {
+    "task": "FinSTS",
+    "type": "STS",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 6.48
+  },
+  {
+    "task": "Ectsum",
+    "type": "Summarization",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 132.43
+  },
+  {
+    "task": "FINDsum",
+    "type": "Summarization",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 175.16
+  },
+  {
+    "task": "FNS2022sum",
+    "type": "Summarization",
+    "adapter": "dapt",
+    "status": "ok",
+    "sec": 497.75
+  }
+]

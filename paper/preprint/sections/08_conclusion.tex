@@ -1,0 +1,14 @@
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+We demonstrated that competitive, 8,192-token financial text embeddings require neither 7B decoder backbones, nor LLM-generated synthetic pairs, nor multi-GPU clusters. Running end-to-end on a single \SI{16}{\giga\byte} consumer GPU over one chronologically split 1.27M-article corpus ($\sim$1.5B tokens), our four-stage pipeline answers RQ1--RQ4 directly:
+all-linear \method{LoRA-DAPT} (4.32\% trainable params) cuts MLM loss by 23.63\% and enables 149M \model{FinModernBERT-\allowbreak base} (38.41) to surpass 395M full DAPT (37.61) by regularizing against drift (\textbf{RQ1});
+training-free \method{AdaWhite} lifts frozen \model{FinModernBERT-\allowbreak base} to \textbf{50.31} (+11.90) (\textbf{RQ2});
+\method{FinTAGCL} learns five nearly orthogonal task adapters (mean $\cos = +0.0984$, sign agreement $51.62\%$) without LLM synthesis to reach 63.16, and composing them with \method{AdaWhite} adds $+2.36$ to \textbf{65.52} where static whitening drops to 59.56 (\textbf{RQ3});
+and overall, our 149M model ranks \textbf{2nd on 35-dataset English FinMTEB}, beats every evaluated open-weight 7B general embedder, claims \textbf{1st in STS (53.90)} strictly teacher-free, and sets the lowest cross-category dispersion (\textbf{22.62\% Macro CV}) (\textbf{RQ4}).
+
+\paragraph{Future Work.}
+Three extensions follow naturally:
+\textbf{(1)~Empirical adapter merging:} benchmarking \method{TIES-Merging}~\cite{yadav2023ties} against our five decoupled \method{LoRA} spaces to measure the exact single-checkpoint vs.\ sign-interference trade-off;
+\textbf{(2)~Structured financial tables:} preserving and linearizing tables from corporate filings (SEC 10-K/10-Q) to close the tabular Retrieval gap (\texttt{FinQA}, \texttt{TATQA}); and
+\textbf{(3)~Fully teacher-free scaling and domain transfer:} extending the teacher-free graph--lexical recipe of \adapter{lora\_sts} across all categories and validating the full \method{LoRA-DAPT} + \method{FinTAGCL} + \method{AdaWhite} stack---including streaming inductive \texttt{train\_pool} serving---in legal and biomedical NLP.

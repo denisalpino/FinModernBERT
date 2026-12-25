@@ -1,0 +1,32 @@
+{
+  "dataset_revision": "09e270b1afe87a65dd41c6292e3c8905220bc290",
+  "evaluation_time": 7.386396646499634,
+  "kg_co2_emissions": null,
+  "mteb_version": "1.12.49",
+  "scores": {
+    "test": [
+      {
+        "cosine_pearson": 0.2657877749760961,
+        "cosine_spearman": 0.2781667744580537,
+        "euclidean_pearson": 0.28454966074323096,
+        "euclidean_spearman": 0.2781667744580537,
+        "hf_subset": "default",
+        "languages": [
+          "eng-Latn"
+        ],
+        "main_score": 0.2781667744580537,
+        "manhattan_pearson": 0.28474038165938165,
+        "manhattan_spearman": 0.2784216226252164,
+        "pearson": [
+          0.2657877754866164,
+          2.1159166922462686e-07
+        ],
+        "spearman": [
+          0.2781667744580537,
+          5.31965949242106e-08
+        ]
+      }
+    ]
+  },
+  "task_name": "FinSTS"
+}

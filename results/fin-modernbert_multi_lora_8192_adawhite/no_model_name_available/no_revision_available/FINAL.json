@@ -1,0 +1,32 @@
+{
+  "dataset_revision": "00506d0f1853ebe9fcc5112fb36a4cc4cc521695",
+  "evaluation_time": 11.646722078323364,
+  "kg_co2_emissions": null,
+  "mteb_version": "1.12.49",
+  "scores": {
+    "test": [
+      {
+        "cosine_pearson": 0.7135590419426476,
+        "cosine_spearman": 0.7428822210419541,
+        "euclidean_pearson": 0.6730571364841146,
+        "euclidean_spearman": 0.7428822210419541,
+        "hf_subset": "default",
+        "languages": [
+          "eng-Latn"
+        ],
+        "main_score": 0.7428822210419541,
+        "manhattan_pearson": 0.6714868686880195,
+        "manhattan_spearman": 0.7434018402219789,
+        "pearson": [
+          0.7135590455792702,
+          1.7504849447417915e-63
+        ],
+        "spearman": [
+          0.7428822210419541,
+          2.283273413243678e-71
+        ]
+      }
+    ]
+  },
+  "task_name": "FINAL"
+}

@@ -1,0 +1,73 @@
+{
+  "dataset_revision": "14efe6ac2635395e768682e0b91ce794b50c7ff3",
+  "evaluation_time": 132.0350353717804,
+  "kg_co2_emissions": null,
+  "mteb_version": "1.12.49",
+  "scores": {
+    "test": [
+      {
+        "accuracy": 0.6798,
+        "f1": 0.5308077413418903,
+        "f1_weighted": 0.6605000449684515,
+        "hf_subset": "default",
+        "languages": [
+          "eng-Latn"
+        ],
+        "main_score": 0.6798,
+        "scores_per_experiment": [
+          {
+            "accuracy": 0.687,
+            "f1": 0.5588340220572777,
+            "f1_weighted": 0.6831953336054648
+          },
+          {
+            "accuracy": 0.696,
+            "f1": 0.5370336852689793,
+            "f1_weighted": 0.666401689291101
+          },
+          {
+            "accuracy": 0.682,
+            "f1": 0.5134195666830639,
+            "f1_weighted": 0.6517951669869478
+          },
+          {
+            "accuracy": 0.7,
+            "f1": 0.5819457986246365,
+            "f1_weighted": 0.7001665715040988
+          },
+          {
+            "accuracy": 0.699,
+            "f1": 0.5469233876923264,
+            "f1_weighted": 0.6766568712267776
+          },
+          {
+            "accuracy": 0.7,
+            "f1": 0.5259640304342598,
+            "f1_weighted": 0.6612436606266361
+          },
+          {
+            "accuracy": 0.661,
+            "f1": 0.5376195189998357,
+            "f1_weighted": 0.6621748935155174
+          },
+          {
+            "accuracy": 0.642,
+            "f1": 0.5075773493301203,
+            "f1_weighted": 0.6327472855450005
+          },
+          {
+            "accuracy": 0.661,
+            "f1": 0.5081616659102819,
+            "f1_weighted": 0.6406393385176008
+          },
+          {
+            "accuracy": 0.67,
+            "f1": 0.49059838841812153,
+            "f1_weighted": 0.62997963886537
+          }
+        ]
+      }
+    ]
+  },
+  "task_name": "FinancialPhraseBankClassification"
+}

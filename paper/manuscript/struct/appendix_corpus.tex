@@ -1,0 +1,45 @@
+\section{Corpus Source Selection and Cleaning Diagnostics}
+\label{app:corpus_details}
+
+\Cref{tab:source_comparison} summarizes the seven English-language financial platforms evaluated prior to corpus collection (\Cref{sec:corpus_sources}), and \Cref{fig:wordclouds} illustrates the removal of promotional and legal-disclaimer tokens by Stage~1 streaming cleaning (\Cref{sec:corpus_cleaning}).
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Comparison of candidate English-language financial text platforms evaluated for single-corpus collection.}
+\label{tab:source_comparison}
+\begin{tabularx}{\textwidth}{@{} >{\hsize=0.75\hsize}L >{\hsize=1.10\hsize}L >{\hsize=1.15\hsize}L @{}}
+\toprule
+\textbf{Source / Platform} & \textbf{Strengths} & \textbf{Limitations for Single-Corpus Collection} \\
+\midrule
+Bloomberg, WSJ, The Economist & High editorial authority and broad market coverage & Predominantly paywalled with strict technical barriers \\
+PR Newswire, GlobeNewswire & Centralized aggregation of corporate releases & Narrow genre diversity (almost exclusively press releases) \\
+Seeking Alpha & In-depth market and equity analysis & Substantial share of paywalled content \\
+TradingView & Timely stream of market events & No access to a deep historical archive \\
+FinURLs & Aggregates content across many media outlets & Redirects to external domains with incompatible HTML layouts \\
+Google Finance & Unified entry point for financial news & Lacks a structured mechanism for historical retrieval \\
+\textbf{Yahoo Finance} & \textbf{Uniform HTML schema, broad publisher mix (Reuters, AP, analysis, wires), historical archive} & \textbf{Requires a dedicated two-phase extraction pipeline} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/wordcloud.png}
+        \caption{Raw extracted corpus}
+        \label{fig:wordcloud_raw}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/prep_wordcloud.png}
+        \caption{After streaming cleaning}
+        \label{fig:wordcloud_clean}
+    \end{subfigure}
+    \caption{Corpus word clouds before and after Stage~1 streaming cleaning, showing the removal of dominant marketing, publisher, and legal-disclaimer tokens.}
+    \label{fig:wordclouds}
+\end{figure}
+\FloatBarrier

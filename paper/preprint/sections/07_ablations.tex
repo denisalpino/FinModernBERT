@@ -1,0 +1,100 @@
+\section{Ablations, Analysis, and Limitations}
+\label{sec:ablations}
+
+\subsection{LoRA-DAPT Sensitivity and Regularization}
+\label{sec:ablation_dapt}
+
+Pilot sweeps on a deterministic 5\% slice of training windows (\Cref{fig:dapt_ablations}) confirm two principles of \textit{LoRA Without Regret}~\cite{schulman2025lora}: the multiplicative $BA$ parameterization benefits from an elevated peak learning rate ($\eta = 5 \times 10^{-4}$ converges fastest to the lowest validation loss without instability), and rank $r = 32$ hits the accuracy--footprint sweet spot ($r = 64$ offers diminishing returns at $2\times$ adapter size).
+
+\begin{figure*}[t]
+\centering
+\begin{subfigure}[t]{0.488\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/learning_curves}
+    \caption{LR sweep ($\eta$).}
+    \label{fig:dapt_lr}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.488\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/r_comparison}
+    \caption{Rank sweep ($r$).}
+    \label{fig:dapt_rank}
+\end{subfigure}
+\caption{Pilot hyperparameter ablations for all-linear \method{LoRA-DAPT} on the 5\% chronological window slice.}
+\label{fig:dapt_ablations}
+\end{figure*}
+
+Constraining updates to a rank-32 subspace acts as a \textbf{structural regularizer} against general-domain drift, explaining why 149M \method{LoRA-DAPT} beats 395M full DAPT (\Cref{tab:dapt_finmteb}): full DAPT on \model{FinModernBERT-\allowbreak large} regressed sharply on \texttt{FinFactReranking} ($42.31$ vs.\ $53.16$ unadapted and $58.67$ for our LoRA model) and lost $-3.43$ in STS, whereas our checkpoint preserved general geometry and gained on long-context \texttt{FNS2022sum} ($61.13$ vs.\ $55.39$). Yet MLM adapts strictly inside the pre-existing financial sub-cone ($\bar{c} \in [0.88, 0.92]$), explaining why raw Retrieval remains collapsed across all MLM checkpoints.
+
+\subsection{Post-Hoc Geometry: MLM vs.\ Contrastive Spaces}
+\label{sec:ablation_posthoc}
+
+\Cref{tab:posthoc_ablation} compares all four post-hoc regimes (\texttt{raw}, \texttt{+Center}, \texttt{+White}, \method{AdaWhite}) across both \model{FinModernBERT-\allowbreak base} and \model{FinModernBERT-\allowbreak embed}, exposing a sharp polarity:
+\begin{enumerate}
+    \item \textbf{Anisotropic MLM space (\model{FinModernBERT-\allowbreak base}).} Mean centering alone (\texttt{+Center}) barely moves Retrieval ($6.18 \to 6.24$), proving that the bottleneck is spectral variance anisotropy rather than mean offset. Static whitening (\texttt{+White}) rescues Retrieval and Reranking but hurts Classification ($-2.13$) by flattening class-discriminative axes. \method{AdaWhite} resolves this trade-off: local $\Sigma_{\mathrm{target}}$ lifts Retrieval, Summarization, and diverse STS by $+8.06$, $+13.65$, and $+4.37$ over \texttt{+White}; corpus-anchored $\Sigma_c$ protects Clustering and Reranking; and fractional $\alpha$ recovers Classification ($+2.33$ over \texttt{+White}).
+    \item \textbf{Contrastive space (\model{FinModernBERT-\allowbreak embed}).} Static whitening becomes harmful across \textit{all seven} categories ($-3.60$ Macro Avg; $-6.31$ Classification, $-7.70$ PairClassification) because forcing $\alpha = 0.50$ amplifies nuisance directions intentionally compressed during contrastive training. Here \method{AdaWhite}'s isotropy gate leaves well-aligned Reranking untouched ($96.90$) while controlled fractional scaling harvests residual gains in STS ($+6.63$) and PairClassification ($+4.40$).
+\end{enumerate}
+
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\caption{Controlled post-hoc geometric calibration ablation on frozen DAPT (\model{FinModernBERT-base}) and contrastive (\model{FinModernBERT-embed}) embeddings across all seven FinMTEB categories.}
+\label{tab:posthoc_ablation}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{} l *{7}{r} r r r @{}}
+\toprule
+\textbf{Model / Calibration Regime} & \textbf{Retr.} & \textbf{Class.} & \textbf{Clust.} & \textbf{Rerank.} & \textbf{STS} & \textbf{Summ.} & \textbf{Pair.} & \textbf{Macro Avg} & \textbf{$\Delta$ raw} & \textbf{Macro CV} \\
+\midrule
+\model{FinModernBERT-base} (\texttt{raw}) & 6.18 & 54.71 & 23.80 & 57.91 & 44.90 & 24.79 & 56.59 & 38.41 & --- & 48.77 \\
+\quad \texttt{+Center} ($\alpha = 0$) & 6.24 & 54.79 & 24.22 & 62.54 & 45.88 & 24.85 & 56.62 & 39.31 & \textcolor{gaincolor}{$+0.90$} & 49.52 \\
+\quad \texttt{+White} (static, $\alpha = 0.50$) & 20.26 & 52.58 & \best{28.81} & 83.18 & 46.76 & 34.84 & 56.94 & 46.20 & \textcolor{gaincolor}{$+7.79$} & 41.95 \\
+\oursrow \quad \textbf{+\method{AdaWhite} (Ours)} & \best{28.32} & \best{54.91} & \best{28.81} & \best{83.25} & \best{51.13} & \best{48.49} & \best{57.28} & \best{50.31} & \textcolor{gaincolor}{\best{$+11.90$}} & \best{34.46} \\
+\midrule
+\model{FinModernBERT-embed} (\texttt{raw}) & 57.57 & 65.89 & 49.22 & \best{96.90} & 47.27 & 55.28 & 70.00 & 63.16 & --- & 24.91 \\
+\quad \texttt{+Center} ($\alpha = 0$) & 56.83 & \best{66.74} & 49.35 & \best{96.90} & 45.36 & 55.28 & 69.81 & 62.90 & \textcolor{losscolor}{$-0.26$} & 25.53 \\
+\quad \texttt{+White} (static, $\alpha = 0.50$) & 54.81 & 59.58 & 45.62 & 95.51 & 45.68 & 53.43 & 62.30 & 59.56 & \textcolor{losscolor}{$-3.60$} & 26.52 \\
+\oursrow \quad \textbf{+\method{AdaWhite} (Ours)} & \best{59.64} & 66.16 & \best{49.90} & \best{96.90} & \best{53.90} & \best{57.74} & \best{74.40} & \best{65.52} & \textcolor{gaincolor}{\best{$+2.36$}} & \best{22.62} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\subsection{Adapter Orthogonality and Pareto Frontier}
+\label{sec:ablation_adapters}
+
+\paragraph{Subspace Orthogonality and Update Magnitude.}
+To verify that \method{FinTAGCL} learns genuinely distinct task manifolds, we computed exact \texttt{FP64} pairwise cosine similarity, coordinate-wise sign agreement, and block-level Frobenius norms of the expanded updates $\Delta W_i = \frac{\alpha}{r} B_i A_i$ across all 88 shared backbone LoRA layers (44 Attention and 44 MLP projections, $110.30\text{M}$ parameters; excluding the final dense head; \Cref{fig:adapter_matrix}). All ten pairs are \textbf{nearly orthogonal}: off-diagonal cosine averages $+0.0984$ (range $[+0.0159, +0.2329]$) and sign agreement averages $51.62\%$ (only $+1.62$\,pp above the 50\% chance baseline). Hierarchical cosine clustering ($1 - \cos$, left dendrogram) recovers two mildly aligned task sub-groups---\adapter{lora\_sts} $\leftrightarrow$ \adapter{lora\_clustering} ($+0.2329$, $53.71\%$, document similarity) and \adapter{lora\_pair} $\leftrightarrow$ \adapter{lora\_classification} ($+0.1716$, $53.20\%$, sentence polarity/pragmatics)---bridged weakly by \adapter{lora\_retrieval} ($+0.138$ with Clustering, $+0.103$ with Classification, $+0.092$ with Pair Classification, and $+0.067$ with STS), while \adapter{lora\_pair} $\leftrightarrow$ \adapter{lora\_sts} ($+0.0159$, $50.27\%$) and \adapter{lora\_pair} $\leftrightarrow$ \adapter{lora\_clustering} ($+0.0388$, $50.7\%$) are effectively orthogonal.
+
+Decomposing update magnitudes by block (\Cref{fig:adapter_matrix}c) adds two structural insights. First, total update norms $\|\Delta W_i\|_{\mathrm{F}}$ span a $3.7\times$ range: \adapter{lora\_retrieval} ($20.58$) and \adapter{lora\_clustering} ($17.45$) induce the largest displacements---consistent with moving furthest away from the collapsed raw MLM baseline ($6.18$ and $23.80$ in \Cref{tab:posthoc_ablation})---followed by \adapter{lora\_pair} ($12.54$), \adapter{lora\_sts} ($7.41$), and \adapter{lora\_classification} ($5.52$). Second, the 44 MLP projections absorb substantially more squared Frobenius energy ($\|\cdot\|_{\mathrm{F}}^2$) than the 44 Attention projections across every branch: approximately $78.8\%$ for Clustering ($15.49$ vs.\ $8.03$), $73.3\%$ for STS ($6.35$ vs.\ $3.83$), and $71.7\%$ for Retrieval ($17.42$ vs.\ $10.95$), compared to $64.8\%$ for Pair Classification ($10.10$ vs.\ $7.44$) and $64.5\%$ for Classification ($4.43$ vs.\ $3.29$). Because nearly half of all coordinates carry opposing update signs across task families alongside highly unequal update scales, monolithic training inevitably incurs destructive gradient interference---explaining why 7B universal embedders trail lexical \model{BOW} in STS, whereas keeping five decoupled 6.76M adapters avoids interference at zero inference overhead.
+
+% TODO (Future revision): Add empirical TIES-Merging ablation here once evaluated on FinMTEB.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/matrix}
+\caption{Exact \texttt{FP64} geometry of the five expanded \method{FinTAGCL} updates $\Delta W_i = s_i (B_i A_i)$ across all 88 shared backbone LoRA layers (44 Attention, 44 MLP; $110.30\text{M}$ parameters, dense head excluded), ordered by hierarchical cosine clustering ($1 - \cos$, left dendrogram): (a) pairwise cosine similarity, (b) coordinate-wise sign agreement relative to the 50\% chance level, and (c) per-adapter Frobenius update norms decomposed into Attention vs.\ MLP blocks.}
+\label{fig:adapter_matrix}
+\end{figure*}
+
+\paragraph{Efficiency--Balance Pareto Frontier.}
+\label{sec:ablation_pareto}
+Plotting all neural models from \Cref{tab:embedding_benchmark} in the Macro Avg vs.\ Macro CV plane (\Cref{fig:pareto_bubble}) exposes both the full single-GPU trajectory and the high-accuracy frontier. Panel~(a) traces our four-stage progression from \model{ModernBERT-\allowbreak base} ($37.02\%$ Avg, $49.89\%$ CV) through \model{FinModernBERT-\allowbreak base} ($38.41\%$, $48.77\%$), \model{FinModernBERT-\allowbreak base} + \method{AdaWhite} ($50.31\%$, $34.46\%$; $+11.90$ Avg), \model{FinModernBERT-\allowbreak embed} ($63.16\%$, $24.91\%$; $+12.85$ Avg), and \model{FinModernBERT-\allowbreak embed} + \method{AdaWhite} ($65.52\%$, $22.62\%$; $+2.36$ Avg), overtaking base encoders and lightweight embedders (\model{FinBERT}, \model{all-MiniLM-L12-v2}, \model{instructor-base}). Zooming into the high-accuracy cluster ($\text{Avg} \ge 59\%$, $\text{CV} \le 33\%$; Panel~b), every open-weight 7B general-purpose embedder (\model{e5-mistral-7B}, \model{gte-Qwen1.5-7B}, \model{NV-Embed v2}, \model{bge-en-icl}), general medium-scale baselines (\model{bge-m3}, \model{bge-large-v1.5}), and the 395M full-DAPT \model{FinModernBERT-\allowbreak embed-\allowbreak large-\allowbreak v1} fall strictly inside the shaded region dominated by our 149M checkpoint ($\text{Avg} \le 65.52\%$, $\text{CV} \ge 22.62\%$). Consequently, the neural Pareto frontier reduces to just two models: 149M \model{FinModernBERT-\allowbreak embed} + \method{AdaWhite} (2nd overall, \#1 CV) and the $47\times$ larger financial 7B \model{FinE5} ($67.70\%$ Avg, $26.86\%$ CV).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/pareto_bubble}
+\caption{Efficiency--quality--balance Pareto frontier on FinMTEB (35 datasets; excludes lexical \model{BOW}, $|V|$). Bubble diameter scales as $\mathrm{params}^{1/3}$ so volume is proportional to parameter count. (a) Full landscape highlighting our four-stage single-GPU progression (solid arrows) and step gains ($+11.9$, $+12.9$, and $+2.36$ Macro Avg). (b) Zoom into the high-accuracy cluster ($\text{Avg} \ge 59\%$, $\text{CV} \le 33\%$); the shaded rectangle marks the region strictly dominated by 149M \model{FinModernBERT-embed} + \method{AdaWhite}.}
+\label{fig:pareto_bubble}
+\end{figure*}
+
+\subsection{Error Analysis and Limitations}
+\label{sec:ablation_limits}
+
+Per-dataset inspection reveals three clear boundaries:
+\begin{enumerate}
+    \item \textbf{Tabular numerical QA in Retrieval.} \model{FinModernBERT-\allowbreak embed} + \method{AdaWhite} excels on narrative news and filing retrieval (\texttt{TradeTheEventNews} $95.77$, \texttt{TradeTheEventEncyclopedia} $95.38$, \texttt{USNews} $93.51$, \texttt{Apple10K} $87.38$, \texttt{FinanceBench} $73.04$), but trails \model{FinE5} and \model{NV-Embed v2} on tabular numerical QA (\texttt{FinQARetrieval} $15.37$, \texttt{TATQARetrieval} $24.85$, \texttt{FiQA2018Retrieval} $30.98$). This stems directly from our DOM-hygiene trade-off (\Cref{sec:corpus}): stripping HTML tables yielded cleaner prose while excluding table-cell retrieval supervision.
+    \item \textbf{Academic and narrow-taxonomy Clustering.} Strong operational/entity clustering (\texttt{PiiClustering} $83.95$, \texttt{MInDS14En} $74.40$, \texttt{WikiCompany2Industry} $72.41$) coexists with lower scores on academic preprints (\texttt{FinanceArxiv}) and fine-grained complaint taxonomies, where 7B models benefit from broader pre-training and wider hidden dimensions.
+    \item \textbf{Distillation and calibration scope.} While \method{FinTAGCL} eliminates generative LLM synthesis, four of five branches distill real-valued targets from frozen \model{Jasper-600M} (only \adapter{lora\_sts} is strictly teacher-free, yet ranks 1st overall in STS). Additionally, headline \method{AdaWhite} numbers reflect the transductive \texttt{unlabeled\_target} protocol (batch access to unlabeled task texts); streaming single-query deployments should instead apply the inductive \texttt{train\_pool} protocol (\Cref{sec:adawhite_protocols}).
+\end{enumerate}

@@ -1,0 +1,53 @@
+
+\section{Single-Corpus Construction and LoRA-DAPT}
+\label{sec:corpus_dapt}
+
+Our pipeline starts from a single chronologically partitioned financial news corpus and adapts a compact long-context encoder via merged all-linear \method{LoRA-DAPT} within a \SI{16}{\giga\byte} VRAM budget.
+
+\subsection{Chronological Yahoo Finance News Corpus}
+\label{sec:corpus}
+
+\paragraph{Acquisition and DOM Hygiene.}
+To match the 8,192-token context of \model{ModernBERT}~\cite{Warner2024ModernBERT} without the heavy fragmentation of multi-page SEC filings or the brevity of social posts, we collected English financial articles---news, market analyses, corporate press releases, and event transcripts---from \textbf{Yahoo Finance} over \textbf{September 1, 2023 to March 18, 2025} ($\sim$18.5 months, anchoring the end date past \model{ModernBERT}'s December 2024 release). Across seven evaluated platforms (\Cref{app:corpus_details}), Yahoo Finance uniquely combines broad publisher diversity (wire agencies, authored outlets, and aggregators) with a deep chronological archive and uniform HTML structure. A decoupled two-phase asynchronous collector traversed the calendar sitemap (1,360,761 on-domain URLs) and parsed \textbf{1,304,717 articles} (95.9\%, \SI{15.4}{\giga\byte} CSV / \SI{8.6}{\giga\byte} Parquet) under a six-field schema (\texttt{title}, \texttt{source}, \texttt{datetime}, \texttt{assets}, \texttt{text}, \texttt{url}), skipping paywalls and external redirects. Directly on the DOM tree, we concatenate expandable \textit{read-more} blocks and strip figures, ads, and HTML tables; removing HTML tables sharpens prose quality at the expense of tabular QA exposure (\Cref{sec:ablation_limits}).
+
+\paragraph{Streaming Cleaning and Two-Stage Deduplication.}
+Raw articles contained dense legal disclaimers, contact footers, and routine regulatory stubs. Stage~1 runs a six-step lazy streaming cascade in \texttt{Polars} (length, 66 title rules, whitespace normalization, 12 prefix rules, 92 intra-text disclaimer/promo patterns, and exact deduplication; full rule table and word clouds in \Cref{app:corpus_details}), dropping only \textbf{2.86\%} of records while shrinking disk footprint by \textbf{61.7\%} in CSV (\SI{15.4}{\giga\byte} $\to$ \SI{5.9}{\giga\byte}) and \textbf{76.7\%} in Parquet (\SI{8.6}{\giga\byte} $\to$ \SI{2.0}{\giga\byte}). A defensive Stage~2 pass decodes residual HTML entities, enforces an 80-character floor, and SHA-1-deduplicates, fixing the final corpus at \textbf{1,267,360 unique documents} ($\sim$1.5B tokens). Wire/aggregator outlets account for 69.2\% of documents but only $\sim$50\% of tokens because authored reports (\textit{Reuters}, \textit{AP Finance}) are much longer; 44.2\% of records carry empty header \texttt{assets} tags.
+
+\paragraph{Leak-Free Chronological Splits and Tokenization.}
+Randomly shuffling financial news leaks sibling reports of the same market event across splits. We sort all documents strictly by ascending UTC timestamp and partition them chronologically at \textbf{85\% / 10\% / 5\%}: \texttt{Train} (1,077,256 docs, Sep~2023--Jan~2025), \texttt{Valid} (126,736 docs, Jan--Feb~2025), and \texttt{Test} (63,368 docs, Feb--Mar~2025; $\sim$200 post-edited timestamps extending to Mar~25 land strictly at the end of \texttt{Test}). For DAPT, articles are pre-tokenized with the frozen \model{ModernBERT} BPE tokenizer into 4,096-token windows (128-token overlap, stride 3,966), yielding 1,292,185 windows (+1.96\% over document count; median 780 tokens, 90th percentile 1,875, with $\sim$98\% fitting intact). Full EDA diagnostics, split boundaries, and non-commercial release governance (paywall exclusion, PII stripping) appear in \Cref{app:corpus_details}.
+
+\subsection{All-Linear LoRA-DAPT (\model{FinModernBERT-base})}
+\label{sec:dapt}
+
+We adapt \model{answerdotai/ModernBERT-base}~\cite{Warner2024ModernBERT} (149M parameters, 22 layers, $d = 768$, zero internal dropout, RoPE~\cite{su2024roformer}, alternating local--global attention, 8,192-token context) while keeping the BPE vocabulary ($\vert{}V\vert{} = 50{,}368$) and token embeddings frozen. For each linear weight matrix $W \in \mathbb{R}^{d_{\mathrm{out}} \times d_{\mathrm{in}}}$, \method{LoRA}~\cite{hu2022lora} learns a low-rank residual merged algebraically after training for zero inference overhead:
+\begin{equation}
+    W' = W + \frac{\alpha}{r} B A, \qquad A \in \mathbb{R}^{r \times d_{\mathrm{in}}},\; B \in \mathbb{R}^{d_{\mathrm{out}} \times r}.
+    \label{eq:lora}
+\end{equation}
+
+Following scaling and regularization insights for low-rank adaptation~\cite{schulman2025lora,biderman2024lora}, our DAPT recipe applies four design choices:
+\textbf{(1)~All-linear coverage:} adapters attach to all \textbf{88 linear modules} across all 22 layers (22 \texttt{Wqkv}, 22 \texttt{Wi}, 44 \texttt{Wo})---including factual MLP blocks---totaling \textbf{6.76M trainable parameters} (\textbf{4.32\%} at $r = \alpha = 32$, \texttt{dropout = 0.0}).
+\textbf{(2)~Elevated learning rate and small batch:} peak LR is set an order of magnitude above full encoder fine-tuning ($\eta = 5 \times 10^{-4}$, validated on a 5\% pilot sweep in \Cref{sec:ablation_dapt}) with a compact effective batch of \textbf{8 sequences}.
+\textbf{(3)~No sequence packing:} we pad dynamically per batch to multiples of 8 rather than packing unrelated articles, preventing cross-issuer attention contamination.
+\textbf{(4)~Dynamic train / frozen valid masks:} MLM minimizes cross-entropy over $p_{\mathrm{mask}} = 0.15$ corrupted tokens (80/10/10 policy~\cite{devlin2019bert}) with a NaN guard guaranteeing $\ge 1$ masked token per sequence, while validation uses deterministic pre-generated masks on chronological \texttt{Valid} slices (128 monitoring / 512 final windows) for exact checkpoint comparability. \Cref{tab:dapt_config} summarizes the full-scale configuration.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Full-scale configuration for \model{FinModernBERT-base} (single-epoch all-linear \method{LoRA-DAPT}).}
+\label{tab:dapt_config}
+\begin{tabularx}{\columnwidth}{@{} l L @{}}
+\toprule
+\textbf{Component} & \textbf{Specification} \\
+\midrule
+Backbone / Vocab & \model{ModernBERT-base} (149M) / 50,368 BPE (frozen) \\
+Data / Schedule & 1 epoch ($\sim$137K steps), 4,096-tok.\ windows, no packing \\
+Batch / Optim. & Eff.\ batch \textbf{8} (4$\times$2); \texttt{AdamW}~\cite{loshchilov2019adamw}, LR $\mathbf{5\times 10^{-4}}$, cos (5\% warm.) \\
+Regularization & Weight decay 0.01, grad clip 1.0, $p_{\mathrm{mask}}{=}0.15$ \\
+LoRA (88 layers) & \texttt{Wqkv} (22), \texttt{Wi} (22), \texttt{Wo} (44); $r{=}\alpha{=}32$, drop.\ \textbf{0.0} \\
+Trainable Params & \textbf{6,758,400} (4.32\%) $\to$ merged into 149M checkpoint \\
+Hardware & 1$\times$ RTX 5070 Ti (\SI{16}{\giga\byte}), BF16+TF32, FlashAttn-2~\cite{dao2024flashattention2}, GradCkpt \\
+\bottomrule
+\end{tabularx}
+\end{table}

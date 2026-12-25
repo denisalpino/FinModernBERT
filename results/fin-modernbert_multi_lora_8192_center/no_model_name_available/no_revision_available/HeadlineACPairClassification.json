@@ -1,0 +1,68 @@
+{
+  "dataset_revision": "afa5a612a01b9c0a8058fba44a3bdf66173583eb",
+  "evaluation_time": 85.77291774749756,
+  "kg_co2_emissions": null,
+  "mteb_version": "1.12.49",
+  "scores": {
+    "test": [
+      {
+        "cosine": {
+          "accuracy": 0.59245127358977,
+          "accuracy_threshold": 0.5416553616523743,
+          "ap": 0.6763453939714156,
+          "f1": 0.7054268740404511,
+          "f1_threshold": 0.11030924320220947,
+          "precision": 0.54496699669967,
+          "recall": 0.9998107852412488
+        },
+        "dot": {
+          "accuracy": 0.59245127358977,
+          "accuracy_threshold": 0.5416555404663086,
+          "ap": 0.6763450460394045,
+          "f1": 0.7054268740404511,
+          "f1_threshold": 0.11030937731266022,
+          "precision": 0.54496699669967,
+          "recall": 0.9998107852412488
+        },
+        "euclidean": {
+          "accuracy": 0.59245127358977,
+          "accuracy_threshold": 0.9574389457702637,
+          "ap": 0.6763452538711431,
+          "f1": 0.7054268740404511,
+          "f1_threshold": 1.3339340686798096,
+          "precision": 0.54496699669967,
+          "recall": 0.9998107852412488
+        },
+        "hf_subset": "default",
+        "languages": [
+          "eng-Latn"
+        ],
+        "main_score": 0.6782071013286949,
+        "manhattan": {
+          "accuracy": 0.5950293905331546,
+          "accuracy_threshold": 20.881805419921875,
+          "ap": 0.6782071013286949,
+          "f1": 0.7054739652870494,
+          "f1_threshold": 29.486291885375977,
+          "precision": 0.5450232078390923,
+          "recall": 0.9998107852412488
+        },
+        "max": {
+          "accuracy": 0.5950293905331546,
+          "ap": 0.6782071013286949,
+          "f1": 0.7054739652870494
+        },
+        "similarity": {
+          "accuracy": 0.59245127358977,
+          "accuracy_threshold": 0.5416554808616638,
+          "ap": 0.6763453649407029,
+          "f1": 0.7054268740404511,
+          "f1_threshold": 0.11030939221382141,
+          "precision": 0.54496699669967,
+          "recall": 0.9998107852412488
+        }
+      }
+    ]
+  },
+  "task_name": "HeadlineACPairClassification"
+}

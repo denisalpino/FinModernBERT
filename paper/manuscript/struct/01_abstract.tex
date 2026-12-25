@@ -1,0 +1,18 @@
+\begin{abstract}
+Can a 149M-parameter encoder trained on a single \SI{16}{\giga\byte} consumer GPU without LLM-generated synthetic data rival
+7B-scale embedding models in finance? We answer affirmatively through an open, single-corpus suite of four interconnected
+contributions: \textbf{(1)} a strictly chronological, stream-cleaned Yahoo Finance News corpus of 1.27M articles ($\sim$1.5B tokens);
+\textbf{(2)} \model{FinModernBERT-\allowbreak base} (149M), adapted via merged all-linear \method{LoRA-DAPT} (4.32\% trainable parameters),
+which lifts FinMTEB Macro Average from 37.02 to 38.41 and surpasses a 395M full-DAPT checkpoint trained on 5.65B tokens (37.61);
+\textbf{(3)} \method{AdaWhite}, a training-free, task-adaptive fractional ZCA whitening framework that mitigates post-MLM anisotropy
+and raises frozen \model{FinModernBERT-\allowbreak base} to \textbf{50.31} (+11.90); and \textbf{(4)} \method{FinTAGCL}, a
+zero-LLM-synthesis multi-adapter contrastive recipe producing \model{FinModernBERT-\allowbreak embed}---five nearly orthogonal
+task-specific \method{LoRA} spaces derived solely from structural, temporal, lexical, and spectral corpus signals.
+\model{FinModernBERT-\allowbreak embed} reaches 63.16 Macro Avg, and pairing it with \method{AdaWhite} pushes performance to
+\textbf{65.52} (whereas static whitening drops it to 59.56). Across all 35 English FinMTEB datasets, our 149M model ranks second
+overall behind specialized 7B \model{FinE5}, outperforms every evaluated open-weight general-purpose 7B embedder, claims first place
+in STS (53.90) with a strictly teacher-free adapter, and achieves the lowest cross-category dispersion (\textbf{22.62\% Macro CV}).
+We release the corpus, checkpoints, and full training and evaluation code.
+
+\keywords{Financial NLP $\cdot$ Sentence Embeddings $\cdot$ Domain-Adaptive Pre-Training $\cdot$ LoRA $\cdot$ Contrastive Learning $\cdot$ Adaptive ZCA Whitening $\cdot$ FinMTEB}
+\end{abstract}
