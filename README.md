@@ -13,8 +13,6 @@
 <p>
   <a href="paper/preprint/main.pdf"><img src="https://img.shields.io/badge/Paper-Preprint%20PDF-9E1F32?style=for-the-badge" alt="Paper Preprint PDF"></a>
   <a href="https://huggingface.co/denisalpino/FinModernBERT-embed"><img src="https://img.shields.io/badge/Hugging%20Face-FinModernBERT--embed-FFD21E?style=for-the-badge&logo=huggingface&logoColor=000" alt="Hugging Face Model"></a>
-  <a href="https://github.com/denisalpino/FinModernBERT"><img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub Repository"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-1B4965?style=for-the-badge" alt="Apache 2.0 License"></a>
 </p>
 
 <p>
@@ -23,7 +21,6 @@
   <img src="https://img.shields.io/badge/Backbone-149M%20Params-475569?style=flat-square" alt="149M Params">
   <img src="https://img.shields.io/badge/Context-8%2C192%20Tokens-475569?style=flat-square" alt="8192 Context">
   <img src="https://img.shields.io/badge/Budget-1%C3%97%20RTX%205070%20Ti%20(16GB)-B45309?style=flat-square" alt="Single 16GB GPU">
-  <img src="https://img.shields.io/badge/PyTorch-2.x-EE4C2C?style=flat-square&logo=pytorch&logoColor=white" alt="PyTorch">
 </p>
 
 <p>
