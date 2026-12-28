@@ -120,6 +120,7 @@ class _CalibContext:
             config=self.cfg,
             n_samples=_CORPUS_SAMPLES,
             shrinkage=shrinkage,
+            task_type=self.task_type,
         )
 
     def maybe_corpus_prior(self) -> tuple[str | None, dict[str, float] | None]:
@@ -413,6 +414,16 @@ def _adaptive_batch_size(texts: list[str], base_batch_size: int) -> tuple[int, f
 
 def _is_multi_adapter(st_model: SentenceTransformer) -> bool:
     return hasattr(st_model, "set_task_context") and hasattr(st_model, "active_adapter")
+
+
+def _find_postproc(st_model: Any) -> EmbeddingPostProcessing:
+    if hasattr(st_model, "postproc") and isinstance(st_model.postproc, EmbeddingPostProcessing):
+        return st_model.postproc
+    if hasattr(st_model, "__iter__"):
+        for mod in st_model:
+            if isinstance(mod, EmbeddingPostProcessing):
+                return mod
+    raise RuntimeError("EmbeddingPostProcessing was not found in this model.")
 
 
 def _encode_texts(
@@ -759,6 +770,7 @@ def _get_or_fit_corpus_spectrum(
     config: AdaWhiteConfig,
     n_samples: int = _CORPUS_SAMPLES,
     shrinkage: float = _CORPUS_SHRINKAGE,
+    task_type: str | None = None,
 ) -> tuple[str, dict[str, float]]:
     spec_key = f"{base_profile}__{modality}"
     if spec_key in postproc._spectral_cache and spec_key in postproc._stats_cache:
@@ -766,7 +778,7 @@ def _get_or_fit_corpus_spectrum(
 
     postproc.ensure_profile(spec_key, device=st_model.device)
     is_multi = _is_multi_adapter(st_model)
-    task_hint = _ADAPTER_TASK_HINTS.get(base_profile, "Retrieval")
+    task_hint = task_type or _ADAPTER_TASK_HINTS.get(base_profile, "Retrieval")
 
     def _enc(texts: list[str], *, is_query: bool | None = None, bs: int = batch_size) -> np.ndarray:
         return _encode_texts(
@@ -1198,7 +1210,7 @@ def calibrate_for_task(
 ) -> None:
     """Adaptively calibrate the embedding geometry for a task without using test labels."""
     cfg = config or AdaWhiteConfig()
-    postproc: EmbeddingPostProcessing = st_model[2]
+    postproc: EmbeddingPostProcessing = _find_postproc(st_model)
     is_multi = _is_multi_adapter(st_model)
     base_profile = (
         st_model.active_adapter
