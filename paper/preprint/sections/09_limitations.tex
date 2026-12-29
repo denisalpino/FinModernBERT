@@ -1,0 +1,9 @@
+\section{Limitations}
+\label{sec:limitations}
+
+Per-dataset error analysis across the 35 FinMTEB benchmarks reveals three clear boundaries of our current pipeline:
+\begin{enumerate}
+    \item \textbf{Tabular numerical QA in Retrieval.} \model{FinModernBERT-\allowbreak embed} + \method{AdaWhite} excels on narrative news and filing retrieval (\texttt{TradeTheEventNews} $95.77$, \texttt{TradeTheEventEncyclopedia} $95.38$, \texttt{USNews} $93.51$, \texttt{Apple10K} $87.38$, \texttt{FinanceBench} $73.04$), but trails \model{FinE5} and \model{NV-Embed v2} on tabular numerical QA (\texttt{FinQARetrieval} $15.37$, \texttt{TATQARetrieval} $24.85$, \texttt{FiQA2018Retrieval} $30.98$). This stems directly from our DOM-hygiene trade-off (\Cref{sec:corpus}): stripping HTML tables yielded cleaner prose while excluding table-cell retrieval supervision.
+    \item \textbf{Academic and narrow-taxonomy Clustering.} Strong operational/entity clustering (\texttt{PiiClustering} $83.95$, \texttt{MInDS14En} $74.40$, \texttt{WikiCompany2Industry} $72.41$) coexists with lower scores on academic preprints (\texttt{FinanceArxiv}) and fine-grained complaint taxonomies, where 7B models benefit from broader pre-training and wider hidden dimensions.
+    \item \textbf{Distillation and calibration scope.} While \method{FinTAGCL} eliminates generative LLM synthesis, four of five branches distill real-valued targets from frozen \model{Jasper-600M} (only \adapter{lora\_sts} is strictly teacher-free, yet ranks 1st overall in STS). Additionally, headline \method{AdaWhite} numbers reflect the transductive \texttt{unlabeled\_target} protocol (batch access to unlabeled task texts); streaming single-query deployments should instead apply the inductive \texttt{train\_pool} protocol (\Cref{sec:adawhite_protocols}).
+\end{enumerate}

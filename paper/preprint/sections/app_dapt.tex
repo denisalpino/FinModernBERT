@@ -1,0 +1,27 @@
+\section{LoRA-DAPT Hyperparameter Sensitivity}
+\label{app:dapt_sweeps}
+
+To validate our all-linear \method{LoRA-DAPT} optimization settings without running full-corpus grid searches, we conducted pilot sweeps on a deterministic 5\% slice of chronological training windows (\Cref{fig:dapt_ablations}). The results confirm two empirical principles of \textit{LoRA Without Regret}~\cite{schulman2025lora}:
+\begin{enumerate}
+    \item \textbf{Peak learning rate ($\eta$).} The multiplicative $BA$ parameterization benefits from an elevated peak learning rate relative to full fine-tuning: $\eta = 5 \times 10^{-4}$ converges fastest and reaches the lowest validation MLM loss without training instability (\Cref{fig:dapt_lr}).
+    \item \textbf{Adapter rank ($r$).} Rank $r = 32$ hits the accuracy--footprint sweet spot across all 88 linear projections, whereas doubling capacity to $r = 64$ offers diminishing validation returns at $2\times$ adapter parameter count (\Cref{fig:dapt_rank}).
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}[t]{0.488\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/learning_curves}
+    \caption{LR sweep ($\eta$).}
+    \label{fig:dapt_lr}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.488\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{figures/r_comparison}
+    \caption{Rank sweep ($r$).}
+    \label{fig:dapt_rank}
+\end{subfigure}
+\caption{Pilot hyperparameter ablations for all-linear \method{LoRA-DAPT} on the 5\% chronological window slice.}
+\label{fig:dapt_ablations}
+\end{figure}
