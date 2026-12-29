@@ -7,6 +7,7 @@ from typing import Any, Callable, Literal
 
 import numpy as np
 from sentence_transformers import SentenceTransformer, models
+import transformers
 import torch
 import torch.nn.functional as F
 
@@ -463,24 +464,49 @@ def build_external_model(
     cfg: ExternalModelConfig,
     logger: Logger = print,
 ) -> ExternalEvalWrapper:
-    """Загружает внешний HF SentenceTransformer и оборачивает его под FinMTEB + AdaWhite."""
+    """Load an external HuggingFace SentenceTransformer wrapped for FinMTEB + AdaWhite."""
+    target_dtype = DTYPE_MAP[cfg.dtype]
+    tf_major = int(transformers.__version__.split(".", 1)[0])
+    dtype_key = "dtype" if tf_major >= 5 else "torch_dtype"
+
     model_kwargs: dict[str, Any] = {
-        "torch_dtype": DTYPE_MAP[cfg.dtype],
+        dtype_key: target_dtype,
         **cfg.model_kwargs,
     }
+    config_kwargs: dict[str, Any] = {}
     if cfg.attention:
         model_kwargs["attn_implementation"] = cfg.attention
+        config_kwargs["_attn_implementation"] = cfg.attention
 
-    logger(f"[EXT] Loading {cfg.model_id} (preset={cfg.preset}, dtype={cfg.dtype}, attn={cfg.attention})...")
+    logger(
+        f"[EXT] Loading {cfg.model_id} "
+        f"(preset={cfg.preset}, dtype={cfg.dtype}, attn={cfg.attention})..."
+    )
     st_model = SentenceTransformer(
         cfg.model_id,
         trust_remote_code=cfg.trust_remote_code,
         device=cfg.device,
         model_kwargs=model_kwargs,
+        config_kwargs=config_kwargs or None,
         tokenizer_kwargs=cfg.tokenizer_kwargs or None,
     )
+
+    # Проверяем реальный dtype/device после custom_st.py и кастим при тихом откате в FP32
+    inner = getattr(st_model[0], "model", getattr(st_model[0], "auto_model", st_model[0]))
+    actual_dtype = next(inner.parameters()).dtype
+    if actual_dtype != target_dtype or str(st_model.device) != str(torch.device(cfg.device)):
+        logger(f"[EXT][FIX] Recasting model {actual_dtype} -> {target_dtype} on {cfg.device}")
+        st_model.to(device=cfg.device, dtype=target_dtype)
+
     st_model.max_seq_length = int(cfg.max_length)
     st_model.eval()
+
+    inner = getattr(st_model[0], "model", getattr(st_model[0], "auto_model", st_model[0]))
+    logger(
+        f"[EXT] Active backend: device={next(inner.parameters()).device} | "
+        f"dtype={next(inner.parameters()).dtype} | "
+        f"attn={getattr(inner.config, '_attn_implementation', None)}"
+    )
 
     _strip_trailing_normalize(st_model, logger=logger)
     wrapper = ExternalEvalWrapper(st_model=st_model, cfg=cfg, logger=logger)
