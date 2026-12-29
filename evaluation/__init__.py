@@ -18,6 +18,14 @@ from .modeling import (
     build_model,
 )
 
+from .knots_merging import (
+    KnOTSConfig,
+    KnOTSMergeReport,
+    MergedAdapterSentenceTransformer,
+    build_knots_merged_model,
+    merge_loras_knots,
+)
+
 __all__ = [
     "AdaWhiteConfig",
     "EmbeddingPostProcessing",
