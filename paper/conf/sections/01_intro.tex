@@ -1,0 +1,237 @@
+\section{Introduction}
+\label{sec:intro}
+
+Financial text representation couples domain polysemy (\textit{guidance}, \textit{spread}, \textit{short}, \textit{yield}), exact lexical anchors (tickers, dates, figures), long documents, and chronological splitting across seven conflicting tasks: Retrieval, Reranking, Summarization, Semantic Textual Similarity (STS), PairClassification, Classification, and Clustering. Legacy encoders (\model{FinBERT}~\citep{araci2019finbert,huang2023finbert}) cap at 512 tokens, while 7B models and APIs pose memory, latency, and governance barriers.
+
+Existing pipelines face four bottlenecks:
+\textbf{(i)~Full-DAPT cost/drift:} full adaptation needs server GPUs and risks drift beyond masked language modeling (MLM).
+\textbf{(ii)~Anisotropy vs.\ static whitening:} MLM collapses vectors into a narrow cone, whereas static whitening erodes class margins and hurts contrastive spaces.
+\textbf{(iii)~Monolithic interference:} a shared weight space leaves even 7B models below Bag-of-Words on financial STS~\citep{tang-yang-2025-finmteb} with high cross-category variance.
+\textbf{(iv)~External data and LLM synthesis:} top recipes (\model{E5}, \model{NV-Embed}~\citep{wang2024textembeddingsweaklysupervisedcontrastive,lee2025nv}, \model{FinE5}) depend on large external pairs and LLM synthesis, blocking private single-GPU reproduction.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily,
+    card/.style={
+        draw=rulegray,
+        line width=0.75pt,
+        rounded corners=3pt,
+        fill=subtlegray,
+        minimum width=4.00cm,
+        minimum height=2.55cm,
+        outer sep=0pt
+    },
+    cardhi/.style={
+        card,
+        draw=accent,
+        line width=1.05pt,
+        fill=accent!4
+    },
+    badge/.style={
+        fill=accent,
+        text=white,
+        font=\sffamily\bfseries\scriptsize,
+        rounded corners=1.5pt,
+        inner xsep=5pt,
+        inner ysep=1.8pt
+    },
+    title/.style={
+        text width=3.64cm,
+        align=left,
+        inner sep=0pt,
+        anchor=north west,
+        font=\sffamily\footnotesize\bfseries,
+        text height=1.5ex,
+        text depth=0.35ex
+    },
+    items/.style={
+        text width=3.64cm,
+        align=left,
+        inner sep=0pt,
+        anchor=north west,
+        font=\sffamily\fontsize{6.8}{9.8}\selectfont,
+        text=black!78
+    },
+    pill/.style={
+        font=\sffamily\bfseries\scriptsize,
+        fill=white,
+        draw=rulegray,
+        line width=0.6pt,
+        rounded corners=2pt,
+        inner xsep=5pt,
+        inner ysep=1.6pt
+    },
+    chip/.style={
+        font=\sffamily\bfseries\tiny,
+        rounded corners=1.5pt,
+        inner xsep=1.5pt,
+        inner ysep=0pt,
+        minimum height=0.32cm,
+        outer sep=0pt
+    },
+    seg/.style={
+        font=\sffamily\bfseries\tiny,
+        inner sep=0pt,
+        minimum height=0.32cm,
+        outer sep=0pt
+    },
+    arr/.style={
+        -{Stealth[length=5.5pt,width=4.5pt]},
+        line width=1.05pt,
+        draw=accent
+    },
+    arrlbl/.style={
+        font=\sffamily\tiny\color{black!62},
+        align=center,
+        inner sep=1.2pt
+    }
+]
+
+% 4 STAGE CONTAINERS
+\node[card]   (s1) {};
+\node[card,   right=0.80cm of s1] (s2) {};
+\node[card,   right=0.80cm of s2] (s3) {};
+\node[cardhi, right=0.80cm of s3] (s4) {};
+
+\node[badge, anchor=west] at ([xshift=0.18cm]s1.north west) {1. Corpus};
+\node[badge, anchor=west] at ([xshift=0.18cm]s2.north west) {2. LoRA-DAPT};
+\node[badge, anchor=west] at ([xshift=0.18cm]s3.north west) {3. FinTAGCL};
+\node[badge, anchor=west] at ([xshift=0.18cm]s4.north west) {4. AdaWhite};
+
+% STAGE 1: CORPUS
+\node[title] (t1) at ([xshift=0.18cm,yshift=-0.30cm]s1.north west) {Yahoo Finance News};
+\node[items] (l1) at ([xshift=0.18cm,yshift=-0.70cm]s1.north west) {%
+    {\color{accent!85}$\bullet$}\hspace{2.5pt}1.27M news ($\sim$1.5B tokens)\\
+    {\color{accent!85}$\bullet$}\hspace{2.5pt}6-step \texttt{Polars} cleaning\\
+    {\color{accent!85}$\bullet$}\hspace{2.5pt}Chronological (no leakage)%
+};
+\node[seg, fill=accent!88, text=white, minimum width=1.84cm, anchor=west]
+    (sp1) at ([xshift=0.18cm,yshift=0.55cm]s1.south west) {Train 85\%};
+\node[seg, fill=accentsoft!80, text=white, minimum width=0.90cm, right=0pt of sp1]
+    (sp2) {Val 10\%};
+\node[seg, fill=rulegray, text=black!80, minimum width=0.90cm, right=0pt of sp2]
+    (sp3) {Test 5\%};
+\draw[draw=accent!45, line width=0.45pt] (sp1.north west) rectangle (sp3.south east);
+
+% STAGE 2: LORA-DAPT
+\node[title] (t2) at ([xshift=0.18cm,yshift=-0.30cm]s2.north west) {FinModernBERT-base};
+\node[items] (l2) at ([xshift=0.18cm,yshift=-0.70cm]s2.north west) {%
+    {\color{accent!85}$\bullet$}\hspace{2.5pt}ModernBERT-base (149M)\\
+    {\color{accent!85}$\bullet$}\hspace{2.5pt}All-linear LoRA (88, $r{=}32$)\\
+    {\color{accent!85}$\bullet$}\hspace{2.5pt}4.32\% trainable $\to$ merged%
+};
+\node[chip, fill=white, draw=rulegray, text=black!75,
+      minimum width=1.74cm, anchor=west]
+    (c2a) at ([xshift=0.18cm,yshift=0.55cm]s2.south west) {Base: 37.02};
+\node[chip, fill=gaincolor!10, draw=gaincolor!55, text=gaincolor,
+      minimum width=1.74cm, anchor=east]
+    (c2b) at ([xshift=-0.18cm,yshift=0.55cm]s2.south east) {MLM $-$23.6\%};
+
+% STAGE 3: FINTAGCL
+\node[title] (t3) at ([xshift=0.18cm,yshift=-0.30cm]s3.north west) {FinModernBERT-embed};
+\node[items] (l3) at ([xshift=0.18cm,yshift=-0.70cm]s3.north west) {%
+    {\color{accent!85}$\bullet$}\hspace{2.5pt}5 orthogonal LoRA spaces\\
+    {\color{accent!85}$\bullet$}\hspace{2.5pt}Graph, temporal \& lexical\\
+    {\color{accent!85}$\bullet$}\hspace{2.5pt}0 LLM synth.; $^{\ast}$no teacher%
+};
+\node[chip, fill=white, draw=accent!45, text=accent,
+      minimum width=0.66cm, anchor=west]
+    (a1) at ([xshift=0.18cm,yshift=0.55cm]s3.south west) {Retr};
+\node[chip, fill=gaincolor!12, draw=gaincolor!70, text=gaincolor,
+      minimum width=0.66cm, right=0.085cm of a1]
+    (a2) {STS$^{\ast}$};
+\node[chip, fill=white, draw=accent!45, text=accent,
+      minimum width=0.66cm, right=0.085cm of a2]
+    (a3) {Pair};
+\node[chip, fill=white, draw=accent!45, text=accent,
+      minimum width=0.66cm, right=0.085cm of a3]
+    (a4) {Cls};
+\node[chip, fill=white, draw=accent!45, text=accent,
+      minimum width=0.66cm, right=0.085cm of a4]
+    (a5) {Clst};
+
+% STAGE 4: ADAWHITE
+\node[title, text=accent] (t4) at ([xshift=0.18cm,yshift=-0.30cm]s4.north west) {Calibrated Embeddings};
+\node[items, text=black!82] (l4) at ([xshift=0.18cm,yshift=-0.70cm]s4.north west) {%
+    {\color{accent}$\bullet$}\hspace{2.5pt}Training-free post-hoc\\
+    {\color{accent}$\bullet$}\hspace{2.5pt}Isotropy gate ($\bar{c},\,r_{\mathrm{eff}}$)\\
+    {\color{accent}$\bullet$}\hspace{2.5pt}Fractional ZCA + ($\boldsymbol{\mu},\,\Sigma$)%
+};
+\node[chip, fill=accent!10, draw=accent!50, text=accent,
+      minimum width=1.74cm, anchor=west]
+    (c4a) at ([xshift=0.18cm,yshift=0.55cm]s4.south west) {2nd FinMTEB};
+\node[chip, fill=gaincolor!10, draw=gaincolor!60, text=gaincolor,
+      minimum width=1.74cm, anchor=east]
+    (c4b) at ([xshift=-0.18cm,yshift=0.55cm]s4.south east) {1st STS (53.90)};
+
+% BOTTOM METRIC PILLS
+\node[pill] (p1) at (s1.south) {1.5B tok. $\cdot$ 0 Synth.};
+\node[pill] (p2) at (s2.south) {Macro Avg: \textbf{38.41}};
+\node[pill] (p3) at (s3.south) {Macro Avg: \textbf{63.16}};
+\node[pill, draw=accent, line width=0.8pt] (p4) at (s4.south)
+    {\textcolor{accent}{\textbf{65.52}} \textcolor{gaincolor}{\textbf{(CV 22.62\%)}}};
+
+% MAIN ARROWS
+\draw[arr] (s1.east) -- node[arrlbl, above=1.5pt] {4K win.}
+                        node[arrlbl, below=1.5pt] {MLM} (s2.west);
+\draw[arr] (s2.east) -- node[arrlbl, above=1.5pt] {Frozen}
+                        node[arrlbl, below=1.5pt] {149M} (s3.west);
+\draw[arr] (s3.east) -- node[arrlbl, above=1.5pt] {5 LoRA}
+                        node[arrlbl, below=1.5pt] {8K ctx} (s4.west);
+
+% TRAINING-FREE BYPASS
+\coordinate (bp_lane)    at ([yshift=-0.42cm]p2.south);
+\coordinate (bp_midgap)  at ([xshift=-0.40cm]s4.west);
+\coordinate (bp_entry)   at (s4.west |- c4a.center);
+\coordinate (bp_corner1) at (bp_midgap |- bp_lane);
+\coordinate (bp_corner2) at (bp_midgap |- bp_entry);
+
+\draw[arr, dashed, draw=accentsoft, line width=0.95pt, rounded corners=3pt]
+    (p2.south) -- (bp_lane)
+    -- node[midway, fill=white, draw=accentsoft!55, rounded corners=2pt,
+            line width=0.5pt, inner xsep=5pt, inner ysep=1.5pt,
+            font=\sffamily\scriptsize\color{accentsoft}]
+       {Training-free bypass: \textbf{38.41 $\to$ 50.31} \textcolor{gaincolor}{\textbf{(+11.90)}}}
+    (bp_corner1) -- (bp_corner2) -- (bp_entry);
+
+% FULL-WIDTH HARDWARE FOOTER BAR
+\node[
+    draw=rulegray,
+    fill=subtlegray,
+    rounded corners=2pt,
+    line width=0.55pt,
+    minimum width=18.40cm,
+    minimum height=0.40cm,
+    inner sep=0pt,
+    anchor=north,
+    font=\sffamily\scriptsize\color{black!75}
+] (footer) at ([xshift=0.40cm,yshift=-0.36cm]s2.east |- bp_lane) {%
+    \textbf{\textcolor{accent}{End-to-end Budget:}} 1$\times$ NVIDIA RTX 5070 Ti (\SI{16}{\giga\byte})
+    \qquad$\cdot$\qquad
+    \textbf{\textcolor{accent}{Native Context:}} up to 8,192 tokens
+    \qquad$\cdot$\qquad
+    \textbf{\textcolor{accent}{Active Inference Size:}} 149M (merged)%
+};
+\end{tikzpicture}%
+}
+\caption{Four-stage single-corpus pipeline on one \SI{16}{\giga\byte} GPU without LLM synthesis ($^{\ast}$\adapter{lora\_sts} is teacher-free).}
+\label{fig:pipeline}
+\end{figure*}
+
+We hypothesize that compact financial embeddings hinge on corpus hygiene, low-rank DAPT regularization, adaptive calibration, and task-subspace decoupling. We test this via an open four-stage pipeline on one \SI{16}{\giga\byte} GPU (\Cref{fig:pipeline}).\footnote{Our 149M checkpoints (\model{FinModernBERT-\allowbreak base}, \model{FinModernBERT-\allowbreak embed}) are independent of external 395M \model{FinModernBERT-\allowbreak large} / \model{embed-\allowbreak large-v1}~\citep{finmodernbert_large}.} From chronological \textbf{Yahoo Finance News}, we adapt 8,192-token \model{ModernBERT-\allowbreak base} (149M)~\citep{Warner2024ModernBERT} with merged all-linear \method{LoRA-DAPT}, calibrate it with training-free \method{AdaWhite}, and train five \method{LoRA} spaces via \method{FinTAGCL} without LLM synthesis. Four branches distill from frozen \model{Jasper-\allowbreak Token-\allowbreak Compression-600M}~\citep{jasper_600m}; \adapter{lora\_sts} is strictly teacher-free. \method{AdaWhite} separates transductive, supervised diagnostic, and inductive protocols.
+
+On all 35 English FinMTEB datasets, we ask:
+\textbf{(RQ1)}~Can 149M \method{LoRA-DAPT} beat 395M full DAPT with less drift?
+\textbf{(RQ2)}~What does \method{AdaWhite} gain over raw, centered, and static whitening?
+\textbf{(RQ3)}~Can five subspaces emerge without LLM synthesis and still gain from \method{AdaWhite}?
+\textbf{(RQ4)}~Can 149M rival 7B models in Macro Avg and CV?
+
+Our contributions are fourfold:
+\begin{enumerate}
+    \item \textbf{Corpus \& \method{LoRA-DAPT} (\Cref{sec:corpus_dapt}).} A leak-free 1.27M-article corpus ($\sim$1.5B tokens) and merged 149M \model{FinModernBERT-\allowbreak base} (4.32\% trainable, MLM $-23.63\%$) beating 395M full DAPT (38.41 vs.\ 37.61).
+    \item \textbf{\method{AdaWhite} (\Cref{sec:adawhite}).} Training-free fractional ZCA with gating and decoupled $(\boldsymbol{\mu}, \Sigma)$ routing: \model{-base} $38.41{\to}50.31$ ($+11.90$), \model{-embed} $63.16{\to}65.52$ (vs.\ 59.56 static).
+    \item \textbf{\method{FinTAGCL} (\Cref{sec:fintagcl}).} A zero-LLM-synthesis single-GPU multi-adapter recipe: 2nd on FinMTEB (65.52 vs.\ 7B \model{FinE5} at 67.70), 1st teacher-free STS (53.90), lowest CV (22.62\%).
+    \item \textbf{Analysis \& release (\Cref{sec:results,sec:ablations}).} 35-dataset evaluation, geometry ablations, and open corpus, checkpoints, and single-GPU code.
+\end{enumerate}

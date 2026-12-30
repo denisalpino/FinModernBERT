@@ -1,0 +1,358 @@
+\section{AdaWhite: Task-Adaptive Geometric Calibration}
+\label{sec:adawhite}
+
+Raw mean-pooled \model{FinModernBERT-\allowbreak base} vectors collapse into a narrow anisotropic cone~\citep{ethayarajh2019contextual,gao2019representation}: random documents average cosine $\bar{c}\in[0.88,0.92]$ across 12--38 effective dimensions of 768 ($r_{\mathrm{eff}}\in[0.015,0.050]$). Static whitening~\citep{su2021whitening,huang2021whitening} expands this cone uniformly, eroding class margins, amplifying noise, and hurting contrastive spaces. \method{AdaWhite} sits training-free between pooling and $\ell_2$-normalization (\Cref{fig:adawhite_pipeline}), adapting centering, covariance anchor, and whitening strength per task.
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\sffamily,
+    card/.style={
+        draw=rulegray,
+        line width=0.75pt,
+        rounded corners=3pt,
+        fill=subtlegray,
+        minimum height=3.50cm,
+        outer sep=0pt
+    },
+    cardhi/.style={
+        draw=accent,
+        line width=1.05pt,
+        rounded corners=3pt,
+        fill=accent!4,
+        minimum width=7.00cm,
+        minimum height=5.15cm,
+        outer sep=0pt
+    },
+    subbox/.style={
+        draw=rulegray,
+        line width=0.55pt,
+        rounded corners=2pt,
+        fill=white,
+        outer sep=0pt
+    },
+    badge/.style={
+        fill=accent,
+        text=white,
+        font=\sffamily\bfseries\scriptsize,
+        rounded corners=1.5pt,
+        inner xsep=4.5pt,
+        inner ysep=2.0pt
+    },
+    pill/.style={
+        font=\sffamily\bfseries\tiny,
+        fill=white,
+        draw=rulegray,
+        line width=0.6pt,
+        rounded corners=2pt,
+        inner xsep=4.2pt,
+        inner ysep=1.8pt,
+        minimum height=0.36cm
+    },
+    arr/.style={
+        -{Stealth[length=4.8pt,width=4.0pt]},
+        line width=0.95pt,
+        draw=accent
+    }
+]
+
+% 6 STAGE CONTAINERS (total width = 20.00cm)
+\node[card, minimum width=2.15cm] (s1) {};
+\node[card, minimum width=2.55cm, right=0.34cm of s1] (s2) {};
+\node[card, minimum width=2.25cm, right=0.34cm of s2] (s3) {};
+\node[cardhi,                     right=0.34cm of s3] (s4) {};
+\node[card, minimum width=2.00cm, right=0.34cm of s4] (s5) {};
+\node[card, minimum width=2.35cm, right=0.34cm of s5] (s6) {};
+
+\node[badge, anchor=west] at ([xshift=0.14cm]s1.north west) {1. Input Text};
+\node[badge, anchor=west] at ([xshift=0.14cm]s2.north west) {2. Frozen Encoder};
+\node[badge, anchor=west] at ([xshift=0.14cm]s3.north west) {3. Mean Pooling};
+\node[badge, anchor=west] at ([xshift=0.18cm]s4.north west) {4. AdaWhite: Adaptive Calibration};
+\node[badge, anchor=west] at ([xshift=0.14cm]s5.north west) {5. L2 Norm};
+\node[badge, anchor=west] at ([xshift=0.14cm]s6.north west) {6. FinMTEB};
+
+% STAGE 1: INPUT TEXT
+\coordinate (doc_c) at ([yshift=-0.60cm]s1.north);
+\draw[fill=white, draw=accent!75, line width=0.65pt, rounded corners=0.6pt]
+    ([xshift=-0.22cm,yshift=-0.26cm]doc_c) --
+    ([xshift=0.22cm,yshift=-0.26cm]doc_c) --
+    ([xshift=0.22cm,yshift=0.15cm]doc_c) --
+    ([xshift=0.10cm,yshift=0.26cm]doc_c) --
+    ([xshift=-0.22cm,yshift=0.26cm]doc_c) -- cycle;
+\draw[fill=accent!14, draw=accent!75, line width=0.55pt]
+    ([xshift=0.10cm,yshift=0.26cm]doc_c) --
+    ([xshift=0.10cm,yshift=0.15cm]doc_c) --
+    ([xshift=0.22cm,yshift=0.15cm]doc_c) -- cycle;
+\foreach \dy/\w in {0.05/0.13, -0.05/0.15, -0.15/0.11} {
+    \draw[draw=accent!55, line width=0.65pt]
+        ([xshift=-0.15cm,yshift=\dy cm]doc_c) --
+        ([xshift=\w cm,yshift=\dy cm]doc_c);
+}
+\node[font=\sffamily\bfseries\scriptsize, align=center]
+    at ([yshift=-1.08cm]s1.north) {Financial Text};
+\node[subbox, text width=1.64cm, inner xsep=3.5pt, inner ysep=3.5pt,
+      align=center, font=\sffamily\itshape\fontsize{5.6}{6.8}\selectfont,
+      text=black!78]
+    at ([yshift=-1.96cm]s1.north)
+    {``Shares rose 5\% following corporate earnings release''};
+\node[font=\sffamily\tiny\color{black!68}, align=center]
+    at ([yshift=-2.84cm]s1.north) {Sequence of $n$ tokens};
+\node[pill] at (s1.south) {$n$ tokens};
+
+% STAGE 2: FROZEN ENCODER
+\coordinate (lk_c) at ([yshift=-0.58cm]s2.north);
+\draw[draw=accent, line width=1.05pt]
+    ([xshift=-0.12cm,yshift=0.04cm]lk_c) --
+    ([xshift=-0.12cm,yshift=0.14cm]lk_c) arc[start angle=180,end angle=0,radius=0.12cm] --
+    ([xshift=0.12cm,yshift=0.04cm]lk_c);
+\draw[fill=accent!16, draw=accent, line width=0.75pt, rounded corners=1.2pt]
+    ([xshift=-0.21cm,yshift=-0.22cm]lk_c) rectangle
+    ([xshift=0.21cm,yshift=0.05cm]lk_c);
+\fill[accent] ([yshift=-0.06cm]lk_c) circle (0.04cm);
+\draw[draw=accent, line width=0.8pt]
+    ([yshift=-0.08cm]lk_c) -- ([yshift=-0.16cm]lk_c);
+
+% Stacked text nodes (no overlap with lock icon or matrix)
+\node[font=\sffamily\bfseries\scriptsize, inner sep=0pt, anchor=north]
+    (s2_t1) at ([yshift=-0.96cm]s2.north) {FinModernBERT};
+\node[font=\sffamily\fontsize{5.6}{6.4}\selectfont, text=black!78,
+      inner sep=0pt, below=2.0pt of s2_t1]
+    (s2_t2) {\texttt{-base / -embed} (149M)};
+\node[font=\sffamily\tiny, text=black!58,
+      inner sep=0pt, below=1.8pt of s2_t2]
+    (s2_t3) {Weights frozen (no grad)};
+
+\coordinate (mat_c) at ([yshift=-2.18cm]s2.north);
+\begin{scope}[shift={(mat_c)}]
+    \foreach \i in {0,...,3} {
+        \foreach \j in {0,...,2} {
+            \pgfmathtruncatemacro{\tint}{12 + 8*\j + 4*\i}
+            \draw[fill=accent!\tint, draw=accent!60, line width=0.45pt]
+                ({-0.56 + 0.28*\i}, {-0.285 + 0.19*\j})
+                rectangle ({-0.56 + 0.28*(\i+1)}, {-0.285 + 0.19*(\j+1)});
+        }
+    }
+\end{scope}
+\node[font=\sffamily\tiny\color{black!72}, align=center]
+    at ([yshift=-2.84cm]s2.north) {Hidden states $\mathbf{H} \in \mathbb{R}^{n \times d}$};
+\node[pill] at (s2.south) {BF16 $\cdot$ 8K ctx};
+
+% STAGE 3: MEAN POOLING
+\coordinate (pl_c) at ([yshift=-0.62cm]s3.north);
+\begin{scope}[shift={(pl_c)}]
+    \foreach \x in {-0.51,-0.17,0.17,0.51} {
+        \draw[fill=accent!16, draw=accent!65, line width=0.5pt, rounded corners=0.6pt]
+            ({\x-0.12}, 0.12) rectangle ({\x+0.12}, 0.27);
+        \draw[-{Stealth[length=2.8pt,width=2.4pt]}, draw=accent!85, line width=0.55pt]
+            (\x, 0.09) -- (\x, -0.09);
+    }
+    \draw[fill=accent!34, draw=accent, line width=0.6pt, rounded corners=0.8pt]
+        (-0.63, -0.26) rectangle (0.63, -0.11);
+\end{scope}
+\node[font=\sffamily\bfseries\scriptsize, align=center]
+    at ([yshift=-1.14cm]s3.north) {Token-wise Mean};
+\node[subbox, minimum width=1.90cm, inner ysep=3.2pt, inner xsep=2pt,
+      align=center, font=\scriptsize]
+    at ([yshift=-1.96cm]s3.north)
+    {$\mathbf{x} = \dfrac{1}{n}\sum\limits_{i=1}^{n}\mathbf{h}_i$};
+\node[font=\sffamily\tiny\color{black!70}, align=center]
+    at ([yshift=-2.84cm]s3.north) {Raw anisotropic\\[-0.5pt]vector $\mathbf{x} \in \mathbb{R}^d$};
+\node[pill] at (s3.south) {FP32 pooling};
+
+% STAGE 4: ADAWHITE (HERO CARD)
+\node[subbox, draw=accent!40, minimum width=6.64cm, minimum height=0.84cm,
+      inner xsep=4pt, inner ysep=3.0pt, align=center, anchor=north,
+      font=\sffamily\fontsize{6.6}{8.0}\selectfont] (eqbox)
+    at ([yshift=-0.30cm]s4.north) {%
+    $\tilde{\mathbf{x}} = W(\alpha)\,(\mathbf{x} - \boldsymbol{\mu}),\qquad \alpha \in [0,\,0.50]$\\[2pt]
+    $W(\alpha) = V\,\operatorname{diag}\!\bigl(\tilde{\lambda}_1^{-\alpha},\dots,\tilde{\lambda}_d^{-\alpha}\bigr)\,V^\top$%
+};
+
+\node[subbox, minimum width=6.64cm, minimum height=1.48cm,
+      inner sep=0pt, below=0.11cm of eqbox] (vp) {};
+\coordinate (cone_c) at ([xshift=-1.82cm, yshift=0.16cm]vp.center);
+\coordinate (sph_c)  at ([xshift= 1.82cm, yshift=0.16cm]vp.center);
+
+\begin{scope}[shift={(cone_c)}, scale=0.84]
+    \draw[-{Stealth[length=2.8pt,width=2.4pt]}, draw=black!40, line width=0.5pt]
+        (-0.62,-0.38) -- (0.68,-0.38);
+    \draw[-{Stealth[length=2.8pt,width=2.4pt]}, draw=black!40, line width=0.5pt]
+        (-0.62,-0.38) -- (-0.62,0.50);
+    \begin{scope}[shift={(0.08,0.08)}, rotate=38]
+        \draw[fill=losscolor!14, draw=losscolor!65, line width=0.6pt]
+            (0,0) ellipse (0.54cm and 0.14cm);
+        \draw[fill=losscolor!10, draw=losscolor!45, line width=0.4pt, densely dashed]
+            (0,0) ellipse (0.30cm and 0.075cm);
+        \foreach \px/\py in {
+            -0.41/0.01, -0.34/-0.04, -0.28/0.05, -0.21/-0.02, -0.17/0.08,
+            -0.12/-0.07, -0.08/0.03, -0.03/-0.04, 0.00/0.00, 0.04/0.06,
+            0.08/-0.05, 0.13/0.03, 0.17/-0.06, 0.21/0.06, 0.27/-0.01,
+            0.32/0.04, 0.37/-0.03, 0.42/0.02
+        } {
+            \fill[losscolor!85!black] (\px,\py) circle (0.024cm);
+        }
+    \end{scope}
+    \draw[-{Stealth[length=2.8pt,width=2.4pt]}, draw=black!65, line width=0.55pt, densely dashed]
+        (-0.62,-0.38) -- (0.04,0.05);
+    \node[font=\tiny\color{black!78}, inner sep=1pt] at (-0.36,-0.08) {$\boldsymbol{\mu}$};
+    \node[font=\tiny\color{losscolor!85!black}, inner sep=1pt] at (0.43,-0.16) {$\Sigma$};
+\end{scope}
+\node[font=\sffamily\fontsize{5.6}{6.4}\selectfont\color{black!75}, align=center]
+    at ([xshift=-1.82cm, yshift=-0.46cm]vp.center)
+    {\textbf{Anisotropic cone}\\(high $\bar{c}$, low $r_{\mathrm{eff}}$)};
+
+\draw[arr, line width=0.9pt]
+    ([xshift=-0.88cm, yshift=0.16cm]vp.center) --
+    node[above=2pt, font=\sffamily\bfseries\scriptsize, text=accent] {$W(\alpha)$}
+    node[below=2pt, font=\sffamily\tiny\color{black!62}] {center $-\boldsymbol{\mu}$}
+    ([xshift=0.88cm, yshift=0.16cm]vp.center);
+
+\begin{scope}[shift={(sph_c)}, scale=0.84]
+    \draw[draw=black!32, line width=0.45pt] (-0.58,0) -- (0.58,0);
+    \draw[draw=black!32, line width=0.45pt] (0,-0.46) -- (0,0.50);
+    \draw[fill=gaincolor!10, draw=gaincolor!65!accent, line width=0.6pt]
+        (0,0) circle (0.44cm);
+    \draw[draw=accent!45, line width=0.4pt, densely dashed]
+        (0,0) circle (0.27cm);
+    \foreach \px/\py in {
+        0.00/0.01, 0.13/0.09, -0.14/0.08, 0.11/-0.13, -0.12/-0.12,
+        0.02/0.21, -0.03/-0.22, 0.23/-0.02, -0.23/-0.03, 0.25/0.18,
+        -0.24/0.19, 0.27/-0.17, -0.24/-0.19, 0.10/0.32, -0.12/0.31,
+        0.09/-0.33, -0.10/-0.32, 0.35/0.06, -0.34/0.05, 0.33/-0.07,
+        -0.33/-0.09, 0.02/0.37, -0.02/-0.37
+    } {
+        \fill[accent!78!gaincolor] (\px,\py) circle (0.024cm);
+    }
+    \node[font=\tiny\color{accent!90!black}, inner sep=1pt] at (0.44,0.38) {$I$};
+\end{scope}
+\node[font=\sffamily\fontsize{5.6}{6.4}\selectfont\color{black!75}, align=center]
+    at ([xshift=1.82cm, yshift=-0.46cm]vp.center)
+    {\textbf{Calibrated space}\\(fractional ZCA)};
+
+\node[subbox, minimum width=6.64cm, inner xsep=4.5pt, inner ysep=3.0pt,
+      below=0.11cm of vp,
+      font=\sffamily\fontsize{5.6}{6.5}\selectfont] (rtbox) {%
+    \renewcommand{\arraystretch}{1.04}%
+    \begin{tabular}{@{}l@{\hspace{8pt}}l@{\hspace{8pt}}l@{}}
+        \multicolumn{3}{@{}l@{}}{\textbf{\textcolor{accent}{Gates \& Task-Adaptive Routing}}\hfill\textcolor{black!55}{\textit{FP64 eig.\ / FP32 $W(\alpha)$}}} \\[1pt]
+        \specialrule{0.45pt}{1.6pt}{2.0pt}
+        \textbf{\textcolor{black!75}{Raw}}     & $\mathcal{G}_{\mathrm{iso}}$; STS near-dup.\ ($q_{\mathrm{nd}}$) & pass-through ($\alpha{=}0$) \\
+        \textbf{\textcolor{accentsoft}{Center}}  & PairClassification & $\boldsymbol{\mu}_t,\ I,\ \alpha{=}0$ \\
+        \textbf{\textcolor{accent}{Target}}      & Retrieval, Summ., diverse STS & $\boldsymbol{\mu}_t,\ \Sigma_t,\ \alpha(\bar{c})$ \\
+        \textbf{\textcolor{accent!80!black}{Corpus}} & Reranking, \texttt{train\_pool} & $\boldsymbol{\mu}_c,\ \Sigma_c,\ \alpha(\bar{c}_c)$ \\
+        \textbf{\textcolor{gaincolor!85!black}{Hybrid}} & Clustering, small $n$ ($n_{\mathrm{uniq}}{<}300$) & $\boldsymbol{\mu}_{\mathrm{blend}},\ \Sigma_c,\ \alpha(\bar{c})$
+    \end{tabular}%
+};
+
+\node[pill, draw=accent, line width=0.8pt] (p4) at (s4.south)
+    {\textcolor{accent}{0 trainable params} $\cdot$ \textcolor{gaincolor}{$<$1\,ms $W(\alpha)$}};
+
+% STAGE 5: L2 NORMALIZATION
+\coordinate (uc) at ([yshift=-0.66cm]s5.north);
+\begin{scope}[shift={(uc)}]
+    \draw[draw=black!28, line width=0.45pt] (-0.40,0) -- (0.40,0);
+    \draw[draw=black!28, line width=0.45pt] (0,-0.40) -- (0,0.40);
+    \draw[fill=accent!8, draw=accent!80, line width=0.75pt] (0,0) circle (0.31cm);
+    \draw[-{Stealth[length=3.1pt,width=2.5pt]}, draw=accent, line width=0.85pt]
+        (0,0) -- (42:0.295cm);
+    \fill[gaincolor] (42:0.31cm) circle (0.036cm);
+    \node[font=\tiny\color{accent}, inner sep=0.5pt] at (66:0.19cm) {$1$};
+\end{scope}
+\node[font=\sffamily\bfseries\scriptsize, align=center]
+    at ([yshift=-1.24cm]s5.north) {$\ell_2$-Normalization};
+\node[subbox, minimum width=1.68cm, inner ysep=3.2pt, inner xsep=2pt,
+      align=center, font=\scriptsize]
+    at ([yshift=-1.96cm]s5.north)
+    {$\mathbf{z} = \dfrac{\tilde{\mathbf{x}}}{\|\tilde{\mathbf{x}}\|_2}$};
+\node[font=\sffamily\tiny\color{black!70}, align=center]
+    at ([yshift=-2.84cm]s5.north) {Unit sphere $\mathbb{S}^{d-1}$\\[-0.5pt]($\|\mathbf{z}\|_2 = 1$)};
+\node[pill] at (s5.south) {FP32 norm.};
+
+% STAGE 6: DOWNSTREAM TASKS
+\coordinate (tc) at ([yshift=-0.58cm]s6.north);
+\fill[accent!85] (tc) circle (0.28cm);
+\fill[white]     (tc) circle (0.188cm);
+\fill[accentsoft!85] (tc) circle (0.105cm);
+\fill[gaincolor] (tc) circle (0.040cm);
+\node[font=\sffamily\bfseries\scriptsize, align=center]
+    at ([yshift=-1.06cm]s6.north) {7 Categories};
+\node[subbox, minimum width=2.03cm, inner xsep=4.5pt, inner ysep=2.6pt,
+      anchor=north, font=\sffamily\fontsize{5.8}{6.6}\selectfont]
+    at ([yshift=-1.26cm]s6.north) {%
+    \renewcommand{\arraystretch}{1.02}%
+    \begin{tabular}{@{}l@{\hspace{6pt}}r@{}}
+        Retrieval      & \textcolor{black!55}{10} \\
+        Classification & \textcolor{black!55}{8}  \\
+        Clustering     & \textcolor{black!55}{6}  \\
+        Reranking      & \textcolor{black!55}{3}  \\
+        Summarization  & \textcolor{black!55}{3}  \\
+        PairClass.     & \textcolor{black!55}{3}  \\
+        STS            & \textcolor{black!55}{2}
+    \end{tabular}%
+};
+\node[pill] at (s6.south) {35 datasets};
+
+% ARROWS
+\draw[arr] (s1.east) -- (s2.west);
+\draw[arr] (s2.east) -- (s3.west);
+\draw[arr] (s3.east) -- (s4.west);
+\draw[arr] (s4.east) -- (s5.west);
+\draw[arr] (s5.east) -- (s6.west);
+
+% FOOTER BAR
+\node[
+    draw=rulegray,
+    fill=subtlegray,
+    rounded corners=2pt,
+    line width=0.55pt,
+    minimum width=20.00cm,
+    minimum height=0.40cm,
+    inner sep=0pt,
+    anchor=north,
+    font=\sffamily\scriptsize\color{black!75}
+] (footer) at ([xshift=10.00cm, yshift=-0.20cm]s1.west |- p4.south) {%
+    \textbf{\textcolor{accent}{Transductive:}} \texttt{unlabeled\_target} (primary FinMTEB)
+    \quad$\cdot$\quad
+    \textbf{\textcolor{accent}{Inductive:}} \texttt{train\_pool} ($\mathcal{P}_{\mathrm{train}}$, 20K \texttt{Train} texts)
+    \quad$\cdot$\quad
+    \textbf{\textcolor{accent}{Supervised:}} labeled \texttt{train/dev} grid probe
+    \quad$\cdot$\quad
+    \textbf{\textcolor{gaincolor}{Test labels:}} never accessed%
+};
+\end{tikzpicture}%
+}
+\caption{Training-free \method{AdaWhite} post-processing between \texttt{FP32} mean pooling and $\ell_2$-normalization (constants in \Cref{app:adawhite_details}).}
+\label{fig:adawhite_pipeline}
+\end{figure*}
+
+\subsection{Geometric Diagnostics and Fractional ZCA}
+\label{sec:adawhite_zca}
+
+Given unnormalized $X = [\mathbf{x}_1,\dots,\mathbf{x}_N]^\top \in \mathbb{R}^{N \times d}$ (\texttt{BF16} forward, \texttt{FP64} analysis), \method{AdaWhite} computes \textbf{cone severity} $\bar{c} = (\|\sum_i \hat{\mathbf{x}}_i\|_2^2 - N) / (N(N{-}1))$ in $\mathcal{O}(Nd)$ and \textbf{effective rank} $r_{\mathrm{eff}} = (\sum_j \lambda_j)^2 / (d\sum_j \lambda_j^2) \in [1/d, 1]$ over centered eigenvalues $\lambda_j$.
+An \textbf{isotropy gate} skips calibration (\texttt{raw}) when $(\bar{c} < \tau_c) \land (r_{\mathrm{eff}} > \tau_r)$ ($\tau_c{=}0.25, \tau_r{=}0.12$), and on zero-shot STS a \textbf{near-duplicate gate} $q_{\mathrm{nd}}$ skips whitening when centered pair cosines $s_i$ satisfy $\operatorname{IQR}(s) \le 0.23 \land P_{10}(s) \ge 0.45$.
+
+With mean $\boldsymbol{\mu}$ and Ledoit--Wolf-style shrinkage covariance~\citep{ledoit2004well} $\hat{\Sigma} = (1{-}\gamma)\Sigma + \gamma\bar{\lambda}I = V\Lambda V^\top$ ($\bar{\lambda} = \frac{1}{d}\operatorname{tr}(\Sigma)$, $\tilde{\lambda}_j = \max(\lambda_j, 10^{-5}\bar{\lambda})$), the symmetric \textbf{fractional ZCA operator} is:
+\begin{equation}
+    W(\alpha) = V \operatorname{diag}\!\bigl(\tilde{\lambda}_1^{-\alpha}, \dots, \tilde{\lambda}_d^{-\alpha}\bigr) V^\top,\quad \alpha \in [0, 0.5].
+    \label{eq:frac_zca}
+\end{equation}
+Intermediate $\alpha$ shrinks dominant axes while preserving margins; $\alpha{=}0.5$ is full ZCA~\citep{kessy2018optimal}. After one cached \texttt{FP64} eigendecomposition, building $W(\alpha)$ in \texttt{FP32} takes $<\!\SI{1}{\milli\second}$. Writing $\mathbf{u} = \mathbf{x} - \boldsymbol{\mu}$, each mode returns $\mathbf{z}(\mathbf{x}) = \mathbf{y}/\|\mathbf{y}\|_2$ with $\mathbf{y} = \mathbf{x}$ (raw, $\alpha{=}0, c{=}0$), $\mathbf{u}$ (center, $\alpha{=}0, c{=}1$), or $W(\alpha)\mathbf{u}$ ($0{<}\alpha{\le}0.5$). Unsupervised $\alpha$ grows piecewise-linearly above $\tau_c{=}0.25$ (saturating at $0.50$ for $\bar{c}{\ge}0.65$, zeroed below $0.02$), with $\gamma \in \{0.001, 0.002, 0.005\}$ and $\gamma_{\mathrm{STS}} = \operatorname{clip}(0.03\,d/n_{\mathrm{uniq}}, 0.002, 0.05)$ (\Cref{app:adawhite_details}).
+
+\subsection{Task-Adaptive Anchor Routing and Protocols}
+\label{sec:adawhite_protocols}
+
+Local $\Sigma_t$ aids broad retrieval and summarization, yet fails in four regimes (\Cref{app:adawhite_details}, \Cref{tab:adawhite_failures}):
+\textbf{near-duplicate STS} (tail noise $\to$ \texttt{raw} via $q_{\mathrm{nd}}$),
+\textbf{narrow-topic PairClassification} ($\boldsymbol{\mu}_t, \alpha{=}0$),
+\textbf{Reranking} (repeated short queries $\to$ corpus $(\boldsymbol{\mu}_c, \Sigma_c)$ or skip), and
+\textbf{Clustering / small $n$} ($n_{\mathrm{uniq}}{<}300$ or $N{<}400$ $\to$ hybrid $(\boldsymbol{\mu}_{\mathrm{blend}}, \Sigma_c)$ with $\boldsymbol{\mu}_{\mathrm{blend}} = 0.85\boldsymbol{\mu}_t + 0.15\boldsymbol{\mu}_c$).
+\method{AdaWhite} commits to one basis ($\Sigma_t$, $\Sigma_c$, or $I$) and routes $\boldsymbol{\mu}$ independently, using a cached \texttt{Train} pool $\mathcal{P}_{\mathrm{train}}$ (10k short + 10k docs).
+
+Three disjoint protocols apply (\textbf{test labels never accessed}):
+\begin{itemize}
+    \item \textbf{Supervised probe:} scores 5--7 $(\boldsymbol{\mu}, \Sigma, \alpha)$ candidates on labeled \texttt{train/dev} splits (3-fold \texttt{LogisticRegression}~\citep{pedregosa2011scikit}, $\rho$, or MRR); beats \texttt{raw} by $\Delta_{\mathrm{raw}}{=}0.003$ (acc.) / $0.002$ (rank).
+    \item \textbf{Transductive (\texttt{unlabeled\_target}):} uses unlabeled target texts (skipping $\mathcal{G}_{\mathrm{iso}}$); primary FinMTEB regime (\Cref{sec:results,sec:ablations}).
+    \item \textbf{Inductive (\texttt{train\_pool}):} uses only $\mathcal{P}_{\mathrm{train}}$ (zero target access) for online serving.
+\end{itemize}
+Full caps, grids, and constants appear in \Cref{app:adawhite_details}.

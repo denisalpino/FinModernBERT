@@ -1,0 +1,14 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Financial LMs \& PEFT-\allowbreak DAPT.}
+Domain-\hspace{0pt}adaptive MLM (DAPT)~\citep{gururangan2020dont} produced 512-token financial encoders---\model{FinBERT}, \model{SEC-BERT}, \model{FLANG}~\citep{araci2019finbert,huang2023finbert,loukas2022secbert,shah2022flang}---before 7B embedders like \model{FinE5}~\citep{tang-yang-2025-finmteb}. \model{ModernBERT}~\citep{Warner2024ModernBERT} revived 8,192-token encoders, motivating \model{FinModernBERT-\allowbreak large} (395M, full-\hspace{0pt}DAPT)~\citep{finmodernbert_large}. All-\hspace{0pt}linear \method{LoRA}~\citep{hu2022lora} matches full fine-tuning at higher learning rates~\citep{schulman2025lora} and curbs forgetting~\citep{biderman2024lora}; we extend it to billion-token DAPT on one consumer GPU.
+
+\paragraph{Contrastive Embeddings.}
+Encoders evolved from \model{SBERT}/\allowbreak\model{SimCSE}~\citep{reimers2019sbert,gao2021simcse} to multi-stage families (\model{E5}, \model{GTE}, \model{BGE-M3}~\citep{wang2024textembeddingsweaklysupervisedcontrastive,li2023towards,chen2024bgem3}) and 7B+ or distilled models (\model{NV-Embed}, \model{Qwen3-Embedding}, \model{Jasper}~\citep{lee2025nv,zhang2025qwen3,jasper_600m}), aided by \method{GradCache}~\citep{gao2021scaling}. Unlike recipes requiring massive external pairs or LLM synthesis (\model{E5-mistral}~\citep{wang2024improving}, \model{FinE5}), \method{FinTAGCL} uses corpus-\hspace{0pt}intrinsic signals, pairing compact distillation with a teacher-\hspace{0pt}free STS branch.
+
+\paragraph{Anisotropy \& Whitening.}
+MLM embeddings collapse into a narrow anisotropic cone~\citep{ethayarajh2019contextual,gao2019representation}. Training-\hspace{0pt}free fixes include PC removal~\citep{mu2018allbutthetop}, normalizing flows~\citep{li2020bertflow}, and linear whitening~\citep{su2021whitening,huang2021whitening}, yet static full whitening ($\alpha{=}0.5$) amplifies tail noise and harms contrastive spaces. \method{AdaWhite} adds cone/rank gating, fractional regularized ZCA~\citep{ledoit2004well,kessy2018optimal} ($0{\le}\alpha{\le}0.5$), and decoupled $(\boldsymbol{\mu}, \Sigma)$ routing.
+
+\paragraph{Multi-\hspace{0pt}Adapter Decoupling.}
+Multi-\hspace{0pt}task benchmarks (MTEB, \citealp{muennighoff2023mteb}; FinMTEB, \citealp{tang-yang-2025-finmteb}) expose geometric conflicts in monolithic models (\model{INSTRUCTOR}, \citealp{su2023instructor}; \model{NV-Embed}; \model{FinE5}) that penalize STS. Like \model{Jina-v3}/\allowbreak\model{v5}~\citep{sturua2024jina,jinav5} and merging analyses~\citep{yadav2023ties}, we isolate task-\hspace{0pt}specific \method{LoRA} subspaces atop a frozen backbone---but train them from one unlabeled corpus on one \SI{16}{\giga\byte} GPU, paired with \method{AdaWhite}.

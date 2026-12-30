@@ -1,0 +1,28 @@
+\section{Single-Corpus Construction and LoRA-DAPT}
+\label{sec:corpus_dapt}
+
+We build one chronological news corpus and adapt a long-context encoder via merged all-linear \method{LoRA-DAPT} on one \SI{16}{\giga\byte} GPU.
+
+\subsection{Chronological Yahoo Finance News Corpus}
+\label{sec:corpus}
+
+\paragraph{Acquisition and Hygiene.}
+To fit \model{ModernBERT}'s 8,192-token context~\citep{Warner2024ModernBERT} without fragmented SEC filings or terse social posts, we collected English news, analyses, press releases, and transcripts from \textbf{Yahoo Finance} (\textbf{Sep~1, 2023--Mar~18, 2025}, past \model{ModernBERT}'s Dec~2024 cutoff). Across seven assessed platforms (\Cref{app:corpus_details}), it uniquely combines publisher diversity, uniform HTML, and a deep archive. An async two-phase collector traversed 1,360,761 sitemap URLs, parsed \textbf{1,304,717 articles} (95.9\%), and skipped paywalls/redirects. On the DOM, we concatenate \textit{read-more} blocks and strip figures, ads, and HTML tables---sharpening prose at the cost of tabular QA exposure (see Limitations).
+
+\paragraph{Streaming Cleaning and Splits.}
+Stage~1 runs a six-step lazy \texttt{Polars} cascade (\Cref{app:corpus_details}), dropping only \textbf{2.86\%} of records while shrinking CSV by \textbf{61.7\%} and Parquet by \textbf{76.7\%}. Stage~2 decodes HTML entities, enforces an 80-char floor, and SHA-1-deduplicates to \textbf{1,267,360 unique documents} ($\sim$1.5B tokens). To prevent cross-split leakage, we sort by UTC timestamp and split chronologically \textbf{85\%/10\%/5\%}: \texttt{Train} (1,077,256), \texttt{Valid} (126,736), and \texttt{Test} (63,368; exact UTC bounds in \Cref{app:corpus_details}). Frozen \model{ModernBERT} BPE into 4,096-token windows (128 overlap, stride 3,966) yields \textbf{1,292,185 windows} (+1.96\%, $\sim$98\% intact).
+
+\subsection{All-Linear LoRA-DAPT (\model{FinModernBERT-base})}
+\label{sec:dapt}
+
+We adapt \model{answerdotai/ModernBERT-base}~\citep{Warner2024ModernBERT} (149M, 22 layers, $d{=}768$, zero dropout, RoPE~\citep{su2024roformer}, local--global attention, 8,192 context) with frozen BPE ($\vert{}V\vert{}{=}50{,}368$) and embeddings. For each linear matrix $W \in \mathbb{R}^{d_{\mathrm{out}} \times d_{\mathrm{in}}}$, \method{LoRA}~\citep{hu2022lora} learns a low-rank residual merged post-training with zero inference overhead:
+\begin{equation}
+    W' = W + \tfrac{\alpha}{r} B A,\quad A \in \mathbb{R}^{r \times d_{\mathrm{in}}},\ B \in \mathbb{R}^{d_{\mathrm{out}} \times r}.
+    \label{eq:lora}
+\end{equation}
+
+Following low-rank scaling findings~\citep{schulman2025lora,biderman2024lora}, we make four choices:
+\textbf{(1)~All-linear:} \textbf{88 modules} (22 \texttt{Wqkv}, 22 \texttt{Wi}, 44 \texttt{Wo}), \textbf{6,758,400 params} (\textbf{4.32\%}, $r{=}\alpha{=}32$, \texttt{dropout=0.0}).
+\textbf{(2)~Elevated LR, small batch:} \texttt{AdamW}~\citep{loshchilov2019adamw} at $\eta{=}5{\times}10^{-4}$ (5\% warmup, cosine, WD 0.01, clip 1.0; pilot in \Cref{app:dapt}, \Cref{fig:dapt_sweeps}), batch \textbf{8} ($4{\times}2$), 1 epoch ($\sim$137K steps).
+\textbf{(3)~No packing:} dynamic padding to multiples of 8 prevents cross-issuer bleed.
+\textbf{(4)~Masks:} dynamic $p_{\mathrm{mask}}{=}0.15$ (80/10/10~\citep{devlin2019bert}, $\ge$1 mask/seq NaN guard); fixed \texttt{Valid} slices (128/512). Runs on 1$\times$ RTX~5070~Ti (\SI{16}{\giga\byte}, BF16+TF32, FlashAttn-2~\citep{dao2024flashattention2}, GradCkpt; full config in \Cref{tab:dapt_config}, \Cref{app:dapt}).

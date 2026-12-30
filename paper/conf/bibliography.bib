@@ -3,7 +3,7 @@
 % === === === === === === === === === === === === === === === === === === === === %
 
 % ModernBERT model
-@article{Warner2024ModernBERT,
+@misc{Warner2024ModernBERT,
    abstract = {Encoder-only transformer models such as BERT offer a great performance-size tradeoff for retrieval and classification tasks with respect to larger decoder-only models. Despite being the workhorse of numerous production pipelines, there have been limited Pareto improvements to BERT since its release. In this paper, we introduce ModernBERT, bringing modern model optimizations to encoder-only models and representing a major Pareto improvement over older encoders. Trained on 2 trillion tokens with a native 8192 sequence length, ModernBERT models exhibit state-of-the-art results on a large pool of evaluations encompassing diverse classification tasks and both single and multi-vector retrieval on different domains (including code). In addition to strong downstream performance, ModernBERT is also the most speed and memory efficient encoder and is designed for inference on common GPUs.},
    author = {Benjamin Warner and Antoine Chaffin and Benjamin Clavié and Orion Weller and Oskar Hallström and Said Taghadouini and Alexis Gallagher and Raja Biswas and Faisal Ladhak and Tom Aarsen and Nathan Cooper and Griffin Adams and Jeremy Howard and Iacopo Poli},
    month = {12},
@@ -94,13 +94,13 @@
 
 % Jina v5
 @inproceedings{jinav5,
-  author    = {Mohammad Kalim Akram and Saba Sturua and others},
-  title     = {jina-embeddings-v5-text: Distillation},
-  booktitle = {SIGIR '26},
-  pages     = {4454--4458},
-  year      = {2026},
-  doi       = {10.1145/3805712.3808455}
+  title = {jina-embeddings-v5-text: Compact and Robust Text Embedding Models using Task-Targeted Distillation},
+  author = {Akram, Mohammad Kalim and others},
+  booktitle = {SIGIR},
+  pages = {4454--4458},
+  year = {2026}
 }
+
 
 
 % Qwen3
@@ -170,21 +170,15 @@
   year={2019}
 }
 
-% FinBERT
-@article{yang2020finbert,
-  title = {FinBERT: A Pretrained Language Model for Financial Communications},
-  author = {Yang, Yi and Uy, Mark Christopher Siy and Huang, Allen},
-  journal = {arXiv preprint arXiv:2006.08097},
-  year = {2020}
-}
-
 % BloomgergGPT
 @article{wu2023bloomberggpt,
-  title = {BloombergGPT},
-  author = {Wu, Shijie and others},
-  journal = {arXiv:2303.17564},
-  year = {2023}
+  title = {{BloombergGPT}: A Large Language Model for Finance},
+  author = {Wu, Shijie and Irsoy, Ozan and Lu, Steven and Dabravolski, Vadim and Dredze, Mark and Gehrmann, Sebastian and Kambadur, Prabhanjan and Rosenberg, David and Mann, Gideon},
+  journal = {arXiv preprint arXiv:2303.17564},
+  year = {2023},
+  url = {https://arxiv.org}
 }
+
 
 % FinGPT
 @article{yang2023fingpt,
@@ -543,3 +537,91 @@
   pages = {2014--2037}
 }
 
+% ===========
+
+@article{loshchilov2019adamw,
+  title={Decoupled weight decay regularization},
+  author={Loshchilov, Ilya and Hutter, Frank},
+  journal={arXiv preprint arXiv:1711.05101},
+  year={2017}
+}
+
+@inproceedings{dao2024flashattention2,
+  title={Flashattention-2: Faster attention with better parallelism and work partitioning},
+  author={Dao, Tri},
+  booktitle={International Conference on Learning Representations},
+  volume={2024},
+  pages={35549--35562},
+  year={2024}
+}
+
+
+@article{johnson2021billion,
+  title = {Billion-Scale Similarity Search with {GPUs}},
+  author = {Johnson, Jeff and Douze, Matthijs and J{\'e}gou, Herv{\'e}},
+  journal = {IEEE Transactions on Big Data},
+  volume = {7},
+  number = {3},
+  pages = {535--547},
+  year = {2021},
+  doi = {10.1109/TBDATA.2019.2921572}
+}
+
+
+@article{malkov2020efficient,
+  title = {Efficient and Robust Approximate Nearest Neighbor Search Using Hierarchical Navigable Small World Graphs},
+  author = {Malkov, Yury A. and Yashunin, Dmitry A.},
+  journal = {IEEE Transactions on Pattern Analysis and Machine Intelligence},
+  volume = {42},
+  number = {4},
+  pages = {824--836},
+  year = {2020},
+  doi = {10.1109/TPAMI.2018.2889473}
+}
+
+
+@article{su2024roformer,
+  title = {{RoFormer}: Enhanced Transformer with Rotary Position Embedding},
+  author = {Su, Jianlin and Ahmed, Murtadha and Lu, Yu and Pan, Shengfeng and Bo, Wen and Liu, Yunfeng},
+  journal = {Neurocomputing},
+  volume = {568},
+  pages = {127063},
+  year = {2024},
+  doi = {10.1016/j.neucom.2023.127063}
+}
+
+
+@inproceedings{wang2020minilm,
+  title = {{MiniLM}: Deep Self-Attention Distillation for Task-Agnostic Compression of Pre-Trained Transformers},
+  author = {Wang, Wenhui and Wei, Furu and Dong, Li and Bao, Hangbo and Yang, Nan and Zhou, Ming},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume = {33},
+  pages = {5776--5788},
+  year = {2020},
+  url = {https://proceedings.neurips.cc/paper/2020/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html}
+}
+
+
+@article{li2024bgeenicl,
+  title = {Making Text Embedders Few-Shot Learners},
+  author = {Li, Chaofan and others},
+  journal = {arXiv:2409.15700},
+  year = {2024}
+}
+
+
+@misc{mangrulkar2022peft,
+  title = {{PEFT}: State-of-the-art Parameter-Efficient Fine-Tuning methods},
+  author = {Mangrulkar, Sourab and others},
+  howpublished = {\url{https://github.com/huggingface/peft}},
+  year = {2022}
+}
+
+@article{pedregosa2011scikit,
+  title = {Scikit-learn: Machine Learning in {P}ython},
+  author = {Pedregosa, Fabian and others},
+  journal = {Journal of Machine Learning Research},
+  volume = {12},
+  pages = {2825--2830},
+  year = {2011}
+}

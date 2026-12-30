@@ -1,0 +1,62 @@
+\RequirePackage{fix-cm}
+%\RequirePackage{silence}
+% \WarningFilter{fixltx2e}{fixltx2e is not required}
+
+\PassOptionsToPackage{table}{xcolor}
+\documentclass[11pt]{article}
+
+\usepackage[review]{acl} % Change to [preprint] or [final] as needed
+\input{preamble}
+
+% ============================================================
+% TITLE AND AUTHOR BLOCK
+% ============================================================
+\title{FinModernBERT: Single-Corpus Financial Embeddings via\\
+LoRA-DAPT, Multi-Adapter Contrastive Learning, and Adaptive Whitening}
+
+\begin{document}
+\maketitle
+
+% Note: sections/00_abstract.tex already contains \begin{abstract}...\end{abstract}
+\input{sections/00_abstract}
+
+% ============================================================
+% MAIN PAPER (strictly <= 8 pages under EMNLP/ACL)
+% ============================================================
+\input{sections/01_intro}
+\input{sections/02_related}
+\input{sections/03_corpus_dapt}
+\input{sections/04_adawhite}
+\input{sections/05_fintagcl}
+\input{sections/06_results}
+\input{sections/07_ablations}
+\input{sections/08_conclusion}
+
+% ============================================================
+% LIMITATIONS (excluded from 8-page limit; use \section*{Limitations})
+% ============================================================
+\FloatBarrier
+\input{sections/09_limitations}
+
+% ============================================================
+% REFERENCES (excluded from 8-page limit; uses acl_natbib via acl.sty)
+% ============================================================
+\bibliography{bibliography}
+
+% ============================================================
+% APPENDIX (excluded from 8-page limit)
+% Uncomment \onecolumn below if wide equations/tables overflow two columns.
+% ============================================================
+\clearpage
+\onecolumn
+\appendix
+\numberwithin{equation}{section}
+
+\input{sections/app_corpus}
+\input{sections/app_dapt}
+\input{sections/app_adawhite}
+\input{sections/app_fintagcl}
+\input{sections/app_setup}
+\input{sections/app_geometry}
+
+\end{document}

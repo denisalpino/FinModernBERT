@@ -1,0 +1,139 @@
+\section{Corpus Engineering, Cleaning, and EDA Diagnostics}
+\label{app:corpus_details}
+
+This appendix documents the source evaluation, acquisition schema, streaming cleaning rules, exploratory statistics, chronological splits, and release governance omitted from \Cref{sec:corpus}.
+
+\paragraph{Source Platform Evaluation and Acquisition.}
+\Cref{tab:source_comparison} compares the seven English financial platforms assessed prior to constructing the single-corpus archive. A decoupled two-phase asynchronous collector traversed the Yahoo Finance calendar sitemap (\textbf{1,360,761} on-domain URLs) over September~1, 2023--March~18, 2025 and parsed \textbf{1,304,717 articles} (95.9\%, \SI{15.4}{\giga\byte} CSV / \SI{8.6}{\giga\byte} Parquet) under a six-field schema (\texttt{title}, \texttt{source}, \texttt{datetime}, \texttt{assets}, \texttt{text}, \texttt{url}), skipping paywalls and external redirects. Directly on the DOM tree, expandable \textit{read-more} blocks are concatenated while figures, ads, and HTML tables are stripped; removing tables sharpens prose quality at the expense of tabular QA exposure (see Limitations).
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Comparison of candidate English-language financial text platforms evaluated for single-corpus collection.}
+\label{tab:source_comparison}
+\begin{tabularx}{\textwidth}{@{} >{\hsize=0.75\hsize}L >{\hsize=1.10\hsize}L >{\hsize=1.15\hsize}L @{}}
+\toprule
+\textbf{Source / Platform} & \textbf{Strengths} & \textbf{Limitations for Single-Corpus Collection} \\
+\midrule
+Bloomberg, WSJ, The Economist & High editorial authority and broad market coverage & Predominantly paywalled with strict technical barriers \\
+PR Newswire, GlobeNewswire & Centralized aggregation of corporate releases & Narrow genre diversity (almost exclusively press releases) \\
+Seeking Alpha & In-depth market and equity analysis & Substantial share of paywalled content \\
+TradingView & Timely stream of market events & No access to a deep historical archive \\
+FinURLs & Aggregates content across many media outlets & Redirects to external domains with incompatible HTML layouts \\
+Google Finance & Unified entry point for financial news & Lacks a structured mechanism for historical retrieval \\
+\oursrow \textbf{Yahoo Finance} & \textbf{Uniform HTML schema, broad publisher mix (Reuters, AP, analysis, wires), historical archive} & \textbf{Requires a dedicated two-phase extraction pipeline} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Streaming Cleaning Cascade and Two-Stage Deduplication.}
+\Cref{tab:cleaning_pipeline} details the six-step lazy streaming cascade implemented in \texttt{Polars} (Stage~1), which drops only \textbf{2.86\%} of records while shrinking disk footprint by \textbf{61.7\%} in CSV (\SI{15.4}{\giga\byte} $\to$ \SI{5.9}{\giga\byte}) and \textbf{76.7\%} in Parquet (\SI{8.6}{\giga\byte} $\to$ \SI{2.0}{\giga\byte}). \Cref{fig:wordclouds} illustrates the removal of promotional and legal-disclaimer tokens. Exploratory clustering before and after Stage~1 showed that internal cluster-separation scores \textit{decreased} after cleaning because raw clusters relied on spurious publisher signatures (\textit{Simply Wall St.}, \textit{Zacks}) and identical legal disclaimers rather than financial semantics. A subsequent Stage~2 defensive pass prior to DAPT decoded residual HTML entities, stripped stray tags/control characters, enforced an 80-character floor, and SHA-1-deduplicated (removing 56 additional records, including 20 hidden exact duplicates), fixing the corpus at \textbf{1,267,360 unique documents} ($\sim$1.5B tokens).
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Six-step streaming cleaning cascade implemented in \texttt{Polars} (Stage~1).}
+\label{tab:cleaning_pipeline}
+\begin{tabularx}{\textwidth}{@{} l l L @{}}
+\toprule
+\textbf{Stage} & \textbf{Rule Scope} & \textbf{Target Artifacts and Operations} \\
+\midrule
+1. Length filter & $>100$ chars & Removes empty or malformed stubs caused by non-standard source markup \\
+2. Title filtering & 66 rules (12 sources + global) & Drops routine regulatory and tabular notices (\textit{Form~8}, \textit{Net Asset Value}, \textit{Holdings in company}, \textit{Director/PDMR}, buyback logs, lottery summaries, livestream alerts) \\
+3. Whitespace norm. & 4 string ops & Strips edges, replaces \texttt{\textbackslash xa0}, collapses repeated spaces and irregular line breaks \\
+4. Prefix filtering & 12 rules & Discards \texttt{(Repeat)} notices, podcast episode promos, malformed HTML, boilerplate \textit{GlobeNewswire} cover letters, and promotional openings \\
+5. Intra-text cleaning & 5 groups (92 patterns) & Removes broken links (\texttt{here >>>}), URLs/e-mails, promotional inserts (\textit{Read More:}, \textit{Motley Fool}, \textit{Download Sample}), truncates legal/contact tails (\textit{Forward-looking statements}, \textit{Disclaimer}, \textit{Contacts:}), and strips templated analyst-recommendation intros \\
+6. Typing \& dedup. & UTC + exact text & Casts \texttt{datetime} to strict UTC and removes exact duplicates by \texttt{text} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!htbp]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/wordcloud.png}
+        \caption{Raw extracted corpus}
+        \label{fig:wordcloud_raw}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/prep_wordcloud.png}
+        \caption{After streaming cleaning}
+        \label{fig:wordcloud_clean}
+    \end{subfigure}
+    \caption{Corpus word clouds before and after Stage~1 streaming cleaning, illustrating removal of dominant marketing, publisher, and legal-disclaimer tokens.}
+    \label{fig:wordclouds}
+\end{figure}
+
+\paragraph{Exploratory Statistics and Chronological Splits.}
+\Cref{fig:corpus_eda} summarizes temporal volume, tail-edited timestamps, publisher concentration, and ticker coverage:
+(1)~daily volume follows U.S.\ weekend/holiday seasonality, and slightly over 200 post-edited articles carry timestamps up to March~25, 2025 (landing strictly at the end of \texttt{Test} without backward leakage);
+(2)~wire services and semi-automated aggregators (\textit{GlobeNewswire}, \textit{Zacks}, \textit{Simply Wall St.}, \textit{PR Newswire}, \textit{Business Wire}) represent 69.2\% of documents but roughly 50\% of tokens because authored outlets (\textit{Reuters}, \textit{AP Finance}) are much longer; and
+(3)~broad indices (S\&P~500, Dow Jones, Russell~2000) and large-cap technology equities lead tagged assets, while 44.2\% of records carry empty header \texttt{assets} fields. \Cref{tab:corpus_splits} lists the exact UTC split boundaries and pre-tokenized 4,096-token window counts (128-token overlap, stride 3,966; +1.96\% over document count, median 780 tokens, 90th percentile 1,875, with $\sim$98\% fitting intact).
+
+\begin{figure}[!htbp]
+    \centering
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/articles_dist_by_dates.png}
+        \caption{Daily publication volume}
+        \label{fig:dist_by_dates}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/articles_dist_by_dates_tail.png}
+        \caption{Tail timestamps from post-hoc edits}
+        \label{fig:dist_by_dates_tail}
+    \end{subfigure}
+    \vspace{0.5em}
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/top30_sources.png}
+        \caption{Top-30 publishers by article count}
+        \label{fig:dist_sources}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/top30_tickers.png}
+        \caption{Top-30 associated tickers}
+        \label{fig:dist_tickers}
+    \end{subfigure}
+    \caption{Global exploratory statistics of the Yahoo Finance News corpus.}
+    \label{fig:corpus_eda}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Chronological partitioning of the Yahoo Finance News corpus and 4,096-token window statistics.}
+\label{tab:corpus_splits}
+\begin{tabularx}{\textwidth}{@{} L c c r r r @{}}
+\toprule
+\textbf{Split} & \textbf{Share} & \textbf{Time Interval (UTC)} & \textbf{Documents} & \textbf{Windows (4,096)} & \textbf{Parquet Size$^{\ast}$} \\
+\midrule
+\textbf{Train} & 85\% & 2023-09-01 00:09 -- 2025-01-08 18:15 & 1,077,256 & 1,096,403 & \SI{2524}{\mega\byte} \\
+\textbf{Valid} & 10\% & 2025-01-08 18:15 -- 2025-02-25 00:58 & 126,736 & 130,454 & \SI{305}{\mega\byte} \\
+\textbf{Test} & 5\% & 2025-02-25 01:00 -- 2025-03-25 22:07 & 63,368 & 65,328 & \SI{153}{\mega\byte} \\
+\midrule
+\textbf{Total} & \textbf{100\%} & \textbf{$\sim$18.5 months} & \textbf{1,267,360} & \textbf{1,292,185} & \textbf{\SI{2982}{\mega\byte}} \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\begin{minipage}{\textwidth}
+\scriptsize $^{\ast}$Size of the pre-tokenized Parquet window cache (integer token IDs); the cleaned text Parquet occupies \SI{2.0}{\giga\byte}.
+\end{minipage}
+\end{table}
+
+\paragraph{Licensing, Ethics, and Release Protocol.}
+Collection and release obey three governance rules:
+(1)~\textbf{paywall exclusion and PII mitigation}---premium-gated pages were skipped and streaming rules stripped contact blocks, e-mails, and URLs;
+(2)~\textbf{documented scope biases}---English-language markets tilted toward U.S.\ equities and technology over 2023--2025; and
+(3)~\textbf{open academic release}---the cleaned dataset, metadata schema, chronological split boundaries, cleaning rules, and tokenization scripts are released for non-commercial academic research subject to originating publishers' terms.
+\FloatBarrier

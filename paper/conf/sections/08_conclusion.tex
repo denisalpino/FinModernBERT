@@ -1,0 +1,14 @@
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+Competitive 8,192-token financial embeddings require neither 7B decoders, LLM-synthesized pairs, nor multi-GPU clusters. On a single \SI{16}{\giga\byte} consumer GPU and one chronologically split 1.27M-article corpus ($\sim$1.5B tokens), our pipeline answers RQ1--RQ4 directly:
+all-linear \method{LoRA-DAPT} (4.32\% trainable) cuts MLM loss by 23.63\% and lets 149M \model{FinModernBERT-\allowbreak base} ($38.41$) surpass 395M full DAPT ($37.61$) (\textbf{RQ1});
+training-free \method{AdaWhite} lifts frozen \model{-base} to \textbf{50.31} ($+11.90$) (\textbf{RQ2});
+\method{FinTAGCL} learns five nearly orthogonal adapters (mean $\cos{=}{+}0.0984$, sign agreement $51.62\%$) to reach $63.16$, and \method{AdaWhite} adds $+2.36$ to \textbf{65.52} where static whitening drops to $59.56$ (\textbf{RQ3});
+and overall, our 149M model ranks \textbf{2nd on 35-dataset English FinMTEB}, beats all evaluated open-weight 7B general embedders, takes \textbf{1st in STS} ($53.90$) teacher-free, and achieves the lowest dispersion (\textbf{22.62\% Macro CV}) (\textbf{RQ4}).
+
+\paragraph{Future Work.}
+We highlight three extensions:
+\textbf{(1)~Adapter merging:} benchmarking \method{TIES-Merging}~\citep{yadav2023ties} against our five decoupled \method{LoRA} spaces to quantify the single-checkpoint vs.\ interference trade-off;
+\textbf{(2)~Financial tables:} linearizing SEC 10-K/10-Q tables to narrow tabular Retrieval gaps (\texttt{FinQA}, \texttt{TATQA}); and
+\textbf{(3)~Teacher-free scaling and transfer:} extending \adapter{lora\_sts}'s graph--lexical recipe across categories and testing the full stack---with inductive \texttt{train\_pool} serving---in legal NLP.

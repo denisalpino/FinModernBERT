@@ -1,0 +1,63 @@
+\section{Ablation Study}
+\label{sec:ablations}
+
+\begin{table*}[!t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\setlength{\aboverulesep}{0.20ex}
+\setlength{\belowrulesep}{0.25ex}
+\renewcommand{\arraystretch}{0.90}
+\caption{Post-hoc geometric calibration ablation on \model{FinModernBERT-base} (MLM) and \model{FinModernBERT-embed} (contrastive) across all seven FinMTEB categories.}
+\label{tab:posthoc_ablation}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{} l *{7}{r} r r r @{}}
+\toprule
+\textbf{Model / Calibration Regime} & \textbf{Retr.} & \textbf{Class.} & \textbf{Clust.} & \textbf{Rerank.} & \textbf{STS} & \textbf{Summ.} & \textbf{Pair.} & \textbf{Macro Avg} & \textbf{$\Delta$ raw} & \textbf{Macro CV} \\
+\midrule
+\model{FinModernBERT-base} (\texttt{raw}) & 6.18 & 54.71 & 23.80 & 57.91 & 44.90 & 24.79 & 56.59 & 38.41 & --- & 48.77 \\
+\quad \texttt{+Center} ($\alpha = 0$) & 6.24 & 54.79 & 24.22 & 62.54 & 45.88 & 24.85 & 56.62 & 39.31 & \textcolor{gaincolor}{$+0.90$} & 49.52 \\
+\quad \texttt{+White} (static, $\alpha = 0.50$) & 20.26 & 52.58 & \best{28.81} & 83.18 & 46.76 & 34.84 & 56.94 & 46.20 & \textcolor{gaincolor}{$+7.79$} & 41.95 \\
+\oursrow \quad \textbf{+\method{AdaWhite} (Ours)} & \best{28.32} & \best{54.91} & \best{28.81} & \best{83.25} & \best{51.13} & \best{48.49} & \best{57.28} & \best{50.31} & \textcolor{gaincolor}{\best{$+11.90$}} & \best{34.46} \\
+\midrule
+\model{FinModernBERT-embed} (\texttt{raw}) & 57.57 & 65.89 & 49.22 & \best{96.90} & 47.27 & 55.28 & 70.00 & 63.16 & --- & 24.91 \\
+\quad \texttt{+Center} ($\alpha = 0$) & 56.83 & \best{66.74} & 49.35 & \best{96.90} & 45.36 & 55.28 & 69.81 & 62.90 & \textcolor{losscolor}{$-0.26$} & 25.53 \\
+\quad \texttt{+White} (static, $\alpha = 0.50$) & 54.81 & 59.58 & 45.62 & 95.51 & 45.68 & 53.43 & 62.30 & 59.56 & \textcolor{losscolor}{$-3.60$} & 26.52 \\
+\oursrow \quad \textbf{+\method{AdaWhite} (Ours)} & \best{59.64} & 66.16 & \best{49.90} & \best{96.90} & \best{53.90} & \best{57.74} & \best{74.40} & \best{65.52} & \textcolor{gaincolor}{\best{$+2.36$}} & \best{22.62} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.7\textwidth]{figures/pareto_bubble}
+\caption{FinMTEB Pareto frontier (35 datasets; excludes \model{BOW}; bubble diameter $\propto \mathrm{params}^{1/3}$). (a)~Four-stage single-GPU progression ($+11.9$, $+12.9$, $+2.36$ Macro Avg). (b)~High-accuracy zoom ($\mathrm{Avg}{\ge}59\%$, $\mathrm{CV}{\le}33\%$); shaded box marks models dominated by 149M \model{FinModernBERT-embed}+\method{AdaWhite}.}
+\label{fig:pareto_bubble}
+\end{figure*}
+
+\subsection{LoRA-DAPT Regularization}
+\label{sec:ablation_dapt}
+
+Pilot LR and rank sweeps appear in \Cref{app:dapt_sweeps}. Restricting adaptation to a low-\hspace{0pt}rank subspace acts as a \textbf{structural regularizer} against general-\hspace{0pt}domain drift, explaining why 149M \method{LoRA-\allowbreak DAPT} beats 395M full DAPT (\Cref{tab:dapt_finmteb}): full DAPT on \model{FinModernBERT-\allowbreak large} regressed on \texttt{Fin\allowbreak Fact\allowbreak Reranking} ($42.31$ vs.\ $53.16$ unadapted, $58.67$ LoRA) and STS ($-3.43$), whereas our model preserved general geometry and improved long-\hspace{0pt}context \texttt{FNS2022\allowbreak sum} ($61.13$ vs.\ $55.39$). Because MLM stays within the pre-\hspace{0pt}existing sub-\hspace{0pt}cone ($\bar{c}\in[0.88,0.92]$), raw Retrieval remains collapsed across all MLM encoders.
+
+\subsection{Post-Hoc Geometry: MLM vs.\ Contrastive Spaces}
+\label{sec:ablation_posthoc}
+
+\Cref{tab:posthoc_ablation} compares \texttt{raw}, \texttt{+Center}, \texttt{+White}, and \method{AdaWhite} across both checkpoints, exposing a sharp polarity:
+\begin{enumerate}
+    \item \textbf{MLM space (\model{FinModernBERT-\allowbreak base}).} Mean centering (\texttt{+Center}) barely moves Retrieval ($6.18{\to}6.24$), implicating spectral anisotropy rather than mean offset. Static whitening (\texttt{+White}) rescues Retrieval/Reranking but hurts Classification ($-2.13$) by flattening class axes. \method{AdaWhite} resolves this: local $\Sigma_{\mathrm{target}}$ adds $+8.06$ Retrieval, $+13.65$ Summarization, and $+4.37$ STS over \texttt{+White}; corpus $\Sigma_c$ protects Clustering/Reranking; and fractional $\alpha$ recovers Classification ($+2.33$).
+    \item \textbf{Contrastive space (\model{-embed}).} Static whitening ($\alpha{=}0.50$) degrades \textit{all seven} categories ($-3.60$ Macro Avg; $-6.31$ Class., $-7.70$ Pair.) by amplifying nuisance axes suppressed during training. \method{AdaWhite}'s isotropy gate spares Reranking ($96.90$) while harvesting gains in STS ($+6.63$) and PairClass.\ ($+4.40$).
+\end{enumerate}
+
+\subsection{Adapter Orthogonality and Pareto Frontier}
+\label{sec:ablation_adapters}
+
+\paragraph{Subspace Orthogonality and Update Magnitude.}
+Exact \texttt{FP64} geometry of $\Delta W_i = \frac{\alpha}{r} B_i A_i$ across all 88 shared backbone LoRA layers (44 Attention, 44 MLP; 110.30M params, dense head excluded; full matrix and per-\hspace{0pt}pair breakdown in \Cref{app:adapter_geometry}, \Cref{fig:adapter_matrix}) confirms \textbf{near-\hspace{0pt}orthogonality}: off-\hspace{0pt}diagonal cosine averages $+0.0984$ (range $[+0.0159,\allowbreak +0.2329]$) and sign agreement averages $51.62\%$ ($+1.62$\,pp above chance). Total norms $\|\Delta W_i\|_{\mathrm{F}}$ span $3.7{\times}$---led by \adapter{lora\_\allowbreak retrieval} ($20.58$) and \adapter{lora\_\allowbreak clustering} ($17.45$), displacing furthest from the collapsed MLM baseline---and MLP layers absorb $64.5\%$--$78.8\%$ of squared Frobenius energy ($\|\cdot\|_{\mathrm{F}}^2$) in every branch. Opposing signs on nearly half of coordinates plus unequal scales explain why monolithic training suffers interference (e.g., 7B universal embedders trailing \model{BOW} on STS), whereas five decoupled 6.76M adapters avoid it at zero inference overhead.
+
+% TODO: Insert KnOTS-TIES weight-space merging ablation subsection/table here.
+
+\paragraph{Efficiency--Balance Pareto Frontier.}
+\label{sec:ablation_pareto}
+\Cref{fig:pareto_bubble} plots all neural models from \Cref{tab:embedding_benchmark} in the Macro Avg--\hspace{0pt}CV plane. Panel~(a) traces our four-\hspace{0pt}stage progression from \model{ModernBERT-\allowbreak base} ($37.02\%$, $49.89\%$) via \model{FinModernBERT-\allowbreak base} ($38.41\%$, $48.77\%$), \texttt{+AdaWhite} ($50.31\%$, $34.46\%$; $+11.90$), and \model{FinModernBERT-\allowbreak embed} ($63.16\%$, $24.91\%$; $+12.85$) to \model{-embed}+\allowbreak\method{AdaWhite} ($65.52\%$, $22.62\%$; $+2.36$). In the high-\hspace{0pt}accuracy zoom ($\mathrm{Avg}{\ge}59\%$, $\mathrm{CV}{\le}33\%$; Panel~b), all four open-\hspace{0pt}weight 7B general embedders (\model{e5-\allowbreak mistral-\allowbreak 7B}, \model{gte-\allowbreak Qwen1.5-\allowbreak 7B}, \model{NV-\allowbreak Embed v2}, \model{bge-\allowbreak en-\allowbreak icl}), \model{bge-\allowbreak m3}, \model{bge-\allowbreak large-\allowbreak v1.5}, and 395M \model{FinModernBERT-\allowbreak embed-\allowbreak large-\allowbreak v1} lie strictly inside our dominated region ($\mathrm{Avg}{\le}65.52\%$, $\mathrm{CV}{\ge}22.62\%$). The neural Pareto frontier reduces to two models: 149M \model{FinModernBERT-\allowbreak embed}+\allowbreak\method{AdaWhite} (2nd Avg, \#1 CV) and $47\times$ larger 7B \model{FinE5} ($67.70\%$, $26.86\%$).

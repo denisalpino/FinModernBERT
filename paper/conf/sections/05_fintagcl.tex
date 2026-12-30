@@ -1,0 +1,78 @@
+\section{FinTAGCL: Multi-Adapter Contrastive Learning}
+\label{sec:fintagcl}
+
+Our post-\hspace{0pt}hoc calibration (\Cref{sec:adawhite}) removes anisotropy but cannot learn asymmetric query--\hspace{0pt}passage matching or flip financial polarity (\textit{profit} vs.\ \textit{loss}). \method{FinTAGCL} (\textit{Financial Task-Aware Graph Contrastive Learning}) specializes frozen 149M \model{FinModernBERT-\allowbreak base} into \model{FinModernBERT-\allowbreak embed} via five independent \method{LoRA} spaces trained from the same single corpus.
+
+\subsection{Design Principles and Adapter Architecture}
+\label{sec:fintagcl-overview}
+
+\method{FinTAGCL} obeys four constraints:
+\textbf{(1)~Single-\hspace{0pt}corpus, zero-\hspace{0pt}LLM-\hspace{0pt}synthesis:} all branches draw supervision solely from Yahoo Finance News (50\% \texttt{Train}, $\approx$538.6K docs; 2.5\% later \texttt{Valid}, $\approx$3.17K docs, $\max t_{\mathrm{train}}{\le}\min t_{\mathrm{valid}}$), selecting checkpoints strictly on internal \texttt{Valid} proxies---\allowbreak never FinMTEB.
+\textbf{(2)~Structural decoupling:} five independent all-\hspace{0pt}linear \method{LoRA} adapters (88 modules, $r{=}\alpha{=}32$, $\sim$6.76M each, \texttt{lora\_\allowbreak dropout=0.05}) isolate conflicting geometries (\Cref{tab:fintagcl-adapters}). \adapter{lora\_\allowbreak retrieval} serves Retrieval, Reranking, and Summarization using ``\texttt{query: }'' / ``\texttt{passage: }'' prefixes; the remaining four map 1-to-\hspace{0pt}1 to STS, PairClassification, Classification, and Clustering. One adapter runs at inference (mergeable to 149M); auxiliary heads are discarded.
+\textbf{(3)~Teacher boundary:} four branches distill real-\hspace{0pt}valued vectors/scores from frozen \model{Jasper-\allowbreak Token-\allowbreak Compression-\allowbreak 600M}~\citep{jasper_600m} over our corpus, whereas \adapter{lora\_\allowbreak sts} is \textbf{strictly teacher-\hspace{0pt}free}.
+\textbf{(4)~Single-\SI{16}{\giga\byte} GPU:} all branches up to 8,192 tokens fit on one consumer GPU.
+
+\begin{table*}[t]
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2.5pt}
+  \renewcommand{\arraystretch}{1.04}
+  \caption{Five \method{FinTAGCL} adapters (\texttt{AdamW}~\citep{loshchilov2019adamw}, WD $0.01$, clip $1.0$, val.\ every $500$ steps; head LRs in \Cref{app:fintagcl}).}
+  \label{tab:fintagcl-adapters}
+  \begin{tabularx}{\textwidth}{@{}l
+    >{\hsize=0.92\hsize}L
+    >{\hsize=0.90\hsize}L
+    c
+    >{\hsize=0.88\hsize}L
+    >{\hsize=1.00\hsize}L
+    >{\hsize=1.30\hsize}L@{}}
+    \toprule
+    \textbf{Adapter} & \textbf{FinMTEB Categories} & \textbf{Teacher} & \textbf{Ctx.} & \textbf{Logical Batch} & \textbf{Budget / LR (sched.)} & \textbf{Selection Metric (\texttt{Valid})} \\
+    \midrule
+    \adapter{lora\_retrieval} & Retr., Rerank., Summ. & \model{Jasper-600M} + M3 & $\le 8\text{K}$ & $32$ ($+32$ HN) & $1$ ep.\ / $5{\cdot}10^{-5}$ (cos) & $0.7\,\text{nDCG@10}+0.3\,\text{MRR@10}$ \\
+    \adapter{lora\_sts} & STS & \textbf{None (teacher-free)} & $\le 8\text{K}$ & $4$ anch.\ ($\le 24$) & $\le 25\text{K}$ / $5{\cdot}10^{-5}$ (lin) & $-\mathcal{L}_{\mathrm{val}}$ ($\le 128$ batches) \\
+    \adapter{lora\_pair} & PairClassification & \model{Jasper-600M} & $\le 128$ & $64$ pairs & $\le 15\text{K}$ / $10^{-4}$ (cos) & $0.5(\rho_{\text{S}}+r_{\text{P}})$ ($512$ pairs) \\
+    \adapter{lora\_classification} & Classification & \model{Jasper-600M} & $\le 128$ & $16{\times}6 + 40$ p. & $\le 10\text{K}$ / $7.5{\cdot}10^{-5}$ (cos) & $0.5\,\text{LP}_{\text{acc}}+0.25\,\text{band}_{0.88}+0.25\,\text{align}$ \\
+    \adapter{lora\_clustering} & Clustering & \model{Jasper-600M} + crops & $512/8\text{K}$ & $12{\times}4$ docs & $\le 10\text{K}$ / $5{\cdot}10^{-5}$ (cos) & $0.5(V_{\text{fine}}+V_{\text{coarse}})$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+\subsection{Corpus-Derived Signals and Graph Channels}
+\label{sec:fintagcl-signals}
+
+We index frozen \model{FinModernBERT-\allowbreak base} document vectors ($\le$8,192 tok.) using FAISS~\citep{johnson2021billion} \texttt{IndexHNSWFlat}~\citep{malkov2020efficient} ($k{=}100$), yielding:
+\textbf{(i)~mutual $k$NN edges} ($v{\in}\mathcal{N}_{100}(u) \land u{\in}\mathcal{N}_{100}(v)$) to curb hubs;
+\textbf{(ii)~48\,h temporal hygiene} masking same-\hspace{0pt}event siblings ($\vert{}\Delta t\vert{}{\le}48\,\text{h}$ plus top-5 neighbors) as false negatives; and
+\textbf{(iii)~temporal hard negatives} (ranks 21--100, 90--180 days apart---same issuer, different filings). Each branch builds task-\hspace{0pt}aligned weak supervision:
+\begin{itemize}
+    \item \textbf{\adapter{lora\_\allowbreak retrieval}:} mixes three live views---\allowbreak\textit{Title} $\to$ \textit{Body} (45\%), \textit{Concept/\allowbreak metric} $\to$ \textit{window} (20\%), and fact-\hspace{0pt}dense \textit{ICT}~\citep{lee2019latent} (35\%)---paired with 65\% centered teacher neighbors (ranks 4--80) and 35\% 90--180-day temporal hard negatives.
+    \item \textbf{\adapter{lora\_sts} (teacher-\hspace{0pt}free):} weights mutual $k$NN edges by percentile-\hspace{0pt}scaled DAPT cosine, exponential rank decay ($\tau_r{=}10$), and unigram/\allowbreak bigram TF-IDF cosine to retain exact lexical anchors (tickers, figures, dates):
+    \begin{equation}
+    \begin{aligned}
+        w_{uv} = \operatorname{clip}\bigl(&0.30\,q_{\mathrm{emb}} + 0.20\,q_{\mathrm{rank}} \\[-2pt]
+        &+ 0.50\,q_{\mathrm{lex}},\; 0,\; 1\bigr),
+    \end{aligned}
+    \label{eq:sts_weight}
+    \end{equation}
+    keeping up to $M{=}5$ positives/\allowbreak anchor with $w_{uv}{\ge}0.55$.
+    \item \textbf{\adapter{lora\_pair}:} sentences ($\le$5/doc, $\le$128 tok.) blend teacher $k$NN (45\%), random (35\%), and rule edits ($\le$35K; flipping \textit{beat}$\leftrightarrow$\textit{missed}, \textit{profit}$\leftrightarrow$\textit{loss}, or scaling figures by $\{0.35, 1.85, 2.40\}$; target cap $0.78$).
+    \item \textbf{\adapter{lora\_\allowbreak classification}:} drops PC~1--4 of teacher vectors (issuer/topic) and runs $K$-Means on PC~5--52 ($K{\le}1{,}000$), plus $\le$22K teacher-\hspace{0pt}filtered ($\cos{<}0.965$) polarity/\allowbreak modality edits on FOMC (14K), FLS (14K), and general (16K) sentences.
+    \item \textbf{\adapter{lora\_\allowbreak clustering}:} hierarchical spherical $K$-Means ($K_{\mathrm{fine}}{=}1{,}024$, $K_{\mathrm{coarse}}{=}128$) with positive-\hspace{0pt}aware \method{TopK-\allowbreak PercPos} ($0.95$)~\citep{moreira2024nv} safe negatives and $\sim$1,800-char local crops.
+\end{itemize}
+
+\subsection{Task-Aligned Objectives and Memory}
+\label{sec:fintagcl-losses}
+
+When $d{=}768$ differs from the teacher (\adapter{lora\_\allowbreak retrieval}, \adapter{lora\_\allowbreak classification}), a discarded projection $W_{\mathrm{proj}}$ is Ridge-\hspace{0pt}initialized ($\lambda_{\mathrm{reg}}{=}10$) before step~0. Full objectives appear in \Cref{app:fintagcl}:
+\begin{enumerate}\raggedright
+    \item \textbf{\adapter{lora\_retrieval}:} bidirectional masked InfoNCE~\citep{oord2018cpc} ($\tau{=}0.03$), feature alignment, rel./Q2D KL~\citep{hinton2015distilling}, \method{Margin-MSE}~\citep{hofstatter2020marginmse}, and \method{M3 Self-KD}~\citep{chen2024bgem3} (dense $0.55$, lexical head $0.25$, \method{ColBERT MaxSim}~\citep{khattab2020colbert} $0.20$).
+    \item \textbf{\adapter{lora\_sts}:} edge-weighted Multi-Positive InfoNCE~\citep{khosla2020supcon} ($\tau{=}0.05$, \Cref{eq:sts_weight}), masking directed top-100 $k$NN neighbors.
+    \item \textbf{\adapter{lora\_pair}:} boundary-weighted \method{CoSENT}~\citep{huang2024cosent} ($c{=}0.60$) + decaying \method{Smooth L1}~\citep{girshick2015fastrcnn} ($0.30{\to}0.05$).
+    \item \textbf{\adapter{lora\_classification}:} feature/rel.\ KD and PC~5--52 \method{SupCon}, plus teacher difference-vector alignment and angular margin ($m{=}0.84$).
+    \item \textbf{\adapter{lora\_clustering}:} two-level label-smoothed spherical prototypes~\citep{szegedy2016rethinking}, graph-safe \method{SupCon}, crop self-KD, and Uniformity~\citep{wang2020understanding} ($t{=}2.0$).
+\end{enumerate}
+
+\paragraph{Single-GPU Memory.}
+\label{sec:fintagcl-memory}
+Long-\hspace{0pt}context branches use \method{GradCache}~\citep{gao2021scaling}: Pass~1 caches length-\hspace{0pt}sorted \texttt{no\_\allowbreak grad} embeddings for exact full-\hspace{0pt}batch gradients $\partial\mathcal{L}/\partial\mathbf{Z}$; Pass~2 replays with activation checkpointing and exact CPU/CUDA RNG restoration at constant VRAM. Flat ragged \method{M3} buffers stay $<$\SI{50}{MiB}, embeddings stream via \texttt{FP16} \texttt{memmap}, and \adapter{lora\_\allowbreak clustering} alternates 512/8,192-token steps (\Cref{app:fintagcl-systems}).

@@ -1,12 +1,12 @@
 \section{Evaluation Environment and FinMTEB Inventory}
 \label{app:setup_details}
 
-This appendix documents the exact hardware/software environments across training and evaluation stages, the verification safeguards implemented in our evaluation harness, and the complete list of 35 English FinMTEB datasets (\Cref{sec:setup}).
+This appendix documents the hardware/software environments across training and evaluation stages, the verification invariants enforced in our evaluation harness, and the complete list of 35 English FinMTEB datasets (\Cref{sec:setup}).
 
 \paragraph{Hardware and Software Stack.}
-\Cref{tab:env_stack} records the software environments used for \method{LoRA-DAPT} and for \method{FinTAGCL} / FinMTEB evaluation on our single NVIDIA GeForce RTX 5070 Ti (\SI{16}{\giga\byte} VRAM, compute capability \texttt{sm\_120}). Because Blackwell \texttt{sm\_120} targets CUDA 13, \texttt{flash-attn 2.8.3.post2} for the contrastive/evaluation environment was compiled from source with \texttt{-std=c++20} and \texttt{FLASH\_ATTN\_CUDA\_ARCHS=120}.
+\Cref{tab:env_stack} records the environments used for \method{LoRA-DAPT} and for \method{FinTAGCL} / FinMTEB evaluation on our single NVIDIA GeForce RTX 5070 Ti (\SI{16}{\giga\byte} VRAM, compute capability \texttt{sm\_120}). Because Blackwell \texttt{sm\_120} targets CUDA~13, \texttt{flash-attn 2.8.3.post2} for the contrastive/evaluation stack was compiled from source with \texttt{-std=c++20} and \texttt{FLASH\_ATTN\_CUDA\_ARCHS=120}.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{5pt}
@@ -26,18 +26,18 @@ This appendix documents the exact hardware/software environments across training
 \end{table}
 
 \paragraph{Evaluation Harness Safeguards.}
-To rule out silent adapter-loading errors, precision drift, or cross-task state leakage, our local evaluation harness enforces four runtime invariants:
+To rule out silent adapter-loading errors, precision drift, or cross-task state leakage, our evaluation harness enforces four runtime invariants:
 \begin{enumerate}
-    \item \textbf{FP32 long-context pooling.} A custom \texttt{FP32Pooling} module casts token embeddings and attention masks to \texttt{FP32} prior to masked mean accumulation (clamping the denominator at $10^{-9}$), eliminating \texttt{BF16} summation drift on 8,192-token filings.
-    \item \textbf{Verified PEFT merging.} When loading \model{FinModernBERT-\allowbreak base} from adapter weights, \texttt{load\_and\_merge\_peft\_safely} matches all 88 linear-layer \method{LoRA} tensors by canonical suffix with an exact-count assertion, merges via \texttt{merge\_and\_unload()}, and verifies a strictly non-zero weight update ($\|\Delta W_{\texttt{layer0.Wqkv}}\|_2 > 10^{-6}$).
+    \item \textbf{FP32 long-context pooling.} A custom \texttt{FP32Pooling} module casts token embeddings and attention masks to \texttt{FP32} before masked mean accumulation (clamping the denominator at $10^{-9}$), preventing \texttt{BF16} summation drift on 8,192-token filings.
+    \item \textbf{Verified PEFT merging.} When loading \model{FinModernBERT-\allowbreak base} from adapter weights, \texttt{load\_and\_merge\_peft\_safely} matches all 88 linear-layer \method{LoRA} tensors by canonical suffix with an exact-count assertion, merges via \texttt{merge\_and\_unload()}, and asserts a strictly non-zero update ($\|\Delta W_{\texttt{layer0.Wqkv}}\|_2 > 10^{-6}$).
     \item \textbf{Synchronized adapter/calibration state.} \texttt{MultiAdapterSentenceTransformer} loads all five \method{FinTAGCL} adapters with exact key assertions, switches adapters strictly from \texttt{task.metadata.type}, synchronizes the corresponding \texttt{EmbeddingPostProcessing} profile prior to \texttt{calibrate\_for\_task}, and releases host/CUDA memory (\texttt{gc.collect()} and \texttt{torch.cuda.empty\_cache()}) after every task.
-    \item \textbf{Dataset cache compatibility.} A lightweight wrapper around \texttt{datasets.load\_dataset} transparently resolves multi-configuration Hugging Face cache errors in \texttt{finance\_mteb} by supplying \texttt{name="default"} when omitted.
+    \item \textbf{Dataset cache compatibility.} A lightweight wrapper around \texttt{datasets.load\_dataset} resolves multi-configuration Hugging Face cache errors in \texttt{finance\_mteb} by supplying \texttt{name="default"} when omitted.
 \end{enumerate}
 
 \paragraph{Complete FinMTEB Dataset Inventory.}
 \Cref{tab:finmteb_datasets} enumerates all 35 English datasets evaluated across the seven FinMTEB categories.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{5pt}

@@ -1,0 +1,231 @@
+% ============================================================
+% 1. STANDARD *ACL FONTS, ENCODING, AND TITLEBOX
+% (Load AFTER \usepackage[...]{acl} in main.tex;
+%  fix-cm, silence, and \PassOptionsToPackage{table}{xcolor}
+%  belong BEFORE \documentclass in main.tex.)
+% ============================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{microtype}
+\usepackage{inconsolata}
+
+% Increase titlebox slightly to fit a multi-line title without Overfull \vbox
+% (ACL allows enlarging beyond the 5cm default when needed)
+\setlength{\titlebox}{5.9cm}
+
+
+% ============================================================
+% 2. COLORS, FLOAT DISCIPLINE, AND CALLOUTS
+% (xcolor is already loaded by acl.sty; PassOptionsToPackage{table}
+%  in main.tex enables \rowcolor for tables.)
+% ============================================================
+
+\usepackage{placeins}    % Provides \FloatBarrier (e.g., before Limitations)
+\usepackage{dblfloatfix} % Better placement for two-column figure*/table*
+
+% Understated academic palette (colorblind-friendly)
+\definecolor{accent}{HTML}{1B365D}      % Deep navy
+\definecolor{accentsoft}{HTML}{2B5B84}  % Secondary slate blue
+\definecolor{subtlegray}{HTML}{F6F8FB}  % "Ours" row shading & boxes
+\definecolor{rulegray}{HTML}{D0D7E2}    % Hairlines & borders
+\definecolor{orcidgreen}{HTML}{A6CE39}  % Official ORCID green
+\definecolor{gaincolor}{HTML}{1B6E4B}   % Muted emerald (+ delta)
+\definecolor{losscolor}{HTML}{A63A3A}   % Muted crimson (- delta)
+
+\setlength{\emergencystretch}{1.5em} % Reduces underfull/overfull hboxes in narrow columns
+
+% Safe float placement parameters (do not alter margins or font sizes)
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dbltopfraction}{0.88}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\setcounter{dbltopnumber}{3}
+
+% Spacing around two-column floats
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+
+% Icons & optional boxes (do NOT redefine \begin{abstract} under acl.sty)
+\usepackage{fontawesome5}
+\usepackage[skins]{tcolorbox}
+
+\newcommand{\orcid}[1]{%
+    \hspace{0.2em}\href{https://orcid.org/#1}{\textcolor{orcidgreen}{\faOrcid}}%
+}
+\newcommand{\orcidfull}[1]{%
+    \href{https://orcid.org/#1}{\textcolor{orcidgreen}{\faOrcid}\hspace{0.3em}\texttt{#1}}%
+}
+
+% No-op so legacy \keywords{...} inside 00_abstract.tex does not break compilation
+% (EMNLP/ACL abstracts do not include a Keywords line)
+\providecommand{\keywords}[1]{}
+\renewcommand{\keywords}[1]{}
+
+% Optional compact takeaway box
+\newcommand{\takeaway}[2]{%
+    \begin{tcolorbox}[
+        enhanced,
+        colback=subtlegray,
+        colframe=rulegray,
+        borderline west={1.8pt}{0pt}{accent},
+        boxrule=0.35pt,
+        arc=2pt,
+        left=6pt,
+        right=6pt,
+        top=3.5pt,
+        bottom=3.5pt,
+        before skip=4.5pt,
+        after skip=5.5pt
+    ]
+    \footnotesize\textbf{\textcolor{accent}{Takeaway (#1):}}\hspace{0.3em}#2
+    \end{tcolorbox}%
+}
+
+
+% ============================================================
+% 3. MATHEMATICS AND PAPER NOTATION
+% ============================================================
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathtools}
+\usepackage{bm}
+
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Corr}{Corr}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\softplus}{softplus}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\PP}{\mathbb{P}}
+
+\DeclarePairedDelimiter{\norm}{\lVert}{\rVert}
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}
+
+% Paper-specific semantic macros (plain text)
+\newcommand{\model}[1]{#1}
+\newcommand{\method}[1]{#1}
+\newcommand{\adapter}[1]{#1}
+
+
+% ============================================================
+% 4. THEOREMS AND DEFINITIONS
+% ============================================================
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+
+% ============================================================
+% 5. FIGURES, TABLES, TIKZ, AND ALGORITHMS
+% (Do NOT override caption font sizes under acl.sty)
+% ============================================================
+
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+
+% Table helpers
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\oursrow}{\rowcolor{subtlegray}}
+\newcommand{\best}[1]{\textbf{#1}}
+\newcommand{\second}[1]{\underline{#1}}
+\newcommand{\gain}[1]{{\scriptsize\textcolor{gaincolor}{\hspace{0.15em}(#1)}}}
+\newcommand{\loss}[1]{{\scriptsize\textcolor{losscolor}{\hspace{0.15em}(#1)}}}
+\newcommand{\tabgroup}[2]{%
+    \addlinespace[3pt]%
+    \multicolumn{#1}{@{}l}{\scriptsize\bfseries\textsc{\textcolor{accent}{#2}}}\\
+    \addlinespace[1.2pt]%
+}
+
+\renewcommand{\arraystretch}{1.08}
+
+\usepackage{siunitx}
+\sisetup{
+    detect-all,
+    per-mode=symbol
+}
+
+% Algorithms
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\algrenewcommand\algorithmiccomment[1]{%
+    \hfill{\scriptsize\color{black!55}\(\triangleright\)\hspace{0.25em}#1}%
+}
+
+
+% ============================================================
+% 6. LISTS
+% ============================================================
+
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=*, itemsep=1.5pt, topsep=2.5pt, parsep=0pt}
+\setlist[enumerate]{leftmargin=*, itemsep=1.5pt, topsep=2.5pt, parsep=0pt}
+
+
+% ============================================================
+% 7. PDF METADATA AND CROSS-REFERENCES
+% (hyperref is already loaded by acl.sty; cleveref must follow it)
+% ============================================================
+
+\hypersetup{
+    pdftitle={FinModernBERT: Single-Corpus Financial Embeddings via LoRA-DAPT, Multi-Adapter Contrastive Learning, and Adaptive Whitening},
+    pdfkeywords={Financial NLP, Sentence Embeddings, Domain-Adaptive Pre-Training, LoRA, Contrastive Learning, Adaptive ZCA Whitening, FinMTEB}
+}
+
+\usepackage[
+    nameinlink,
+    noabbrev
+]{cleveref}
+
+
+% ============================================================
+% 8. HELPERS FOR PREPRINT / CAMERA-READY
+% ============================================================
+
+\newcommand{\reslink}[3]{%
+    \href{#2}{\textcolor{accent}{#1}\hspace{0.3em}\textcolor{black!85}{\textsf{\footnotesize #3}}}%
+}
+
+\newcommand{\specialsection}[1]{%
+    \phantomsection
+    \section*{#1}%
+    % Uncomment if you want unnumbered sections added to PDF bookmarks:
+    % \addcontentsline{toc}{section}{#1}%
+}
+
+% ============================================================
+% END OF PREAMBLE
+% ============================================================
