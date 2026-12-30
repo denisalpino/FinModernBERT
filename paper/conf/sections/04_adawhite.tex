@@ -334,7 +334,7 @@ An \textbf{isotropy gate} skips calibration (\texttt{raw}) when $(\bar{c} < \tau
 
 With mean $\boldsymbol{\mu}$ and Ledoit--Wolf-style shrinkage covariance~\citep{ledoit2004well} $\hat{\Sigma} = (1{-}\gamma)\Sigma + \gamma\bar{\lambda}I = V\Lambda V^\top$ ($\bar{\lambda} = \frac{1}{d}\operatorname{tr}(\Sigma)$, $\tilde{\lambda}_j = \max(\lambda_j, 10^{-5}\bar{\lambda})$), the symmetric \textbf{fractional ZCA operator} is:
 \begin{equation}
-    W(\alpha) = V \operatorname{diag}\!\bigl(\tilde{\lambda}_1^{-\alpha}, \dots, \tilde{\lambda}_d^{-\alpha}\bigr) V^\top,\quad \alpha \in [0, 0.5].
+    W(\alpha) = V \operatorname{diag}\!\bigl(\tilde{\lambda}_1^{-\alpha}, \dots, \tilde{\lambda}_d^{-\alpha}\bigr) V^\top, \alpha \in [0, 0.5].
     \label{eq:frac_zca}
 \end{equation}
 Intermediate $\alpha$ shrinks dominant axes while preserving margins; $\alpha{=}0.5$ is full ZCA~\citep{kessy2018optimal}. After one cached \texttt{FP64} eigendecomposition, building $W(\alpha)$ in \texttt{FP32} takes $<\!\SI{1}{\milli\second}$. Writing $\mathbf{u} = \mathbf{x} - \boldsymbol{\mu}$, each mode returns $\mathbf{z}(\mathbf{x}) = \mathbf{y}/\|\mathbf{y}\|_2$ with $\mathbf{y} = \mathbf{x}$ (raw, $\alpha{=}0, c{=}0$), $\mathbf{u}$ (center, $\alpha{=}0, c{=}1$), or $W(\alpha)\mathbf{u}$ ($0{<}\alpha{\le}0.5$). Unsupervised $\alpha$ grows piecewise-linearly above $\tau_c{=}0.25$ (saturating at $0.50$ for $\bar{c}{\ge}0.65$, zeroed below $0.02$), with $\gamma \in \{0.001, 0.002, 0.005\}$ and $\gamma_{\mathrm{STS}} = \operatorname{clip}(0.03\,d/n_{\mathrm{uniq}}, 0.002, 0.05)$ (\Cref{app:adawhite_details}).

@@ -48,8 +48,13 @@ LoRA-DAPT, Multi-Adapter Contrastive Learning, and Adaptive Whitening}
 % Uncomment \onecolumn below if wide equations/tables overflow two columns.
 % ============================================================
 \clearpage
-\onecolumn
 \appendix
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\dblfloatpagefraction}{0.80}
+\setcounter{dbltopnumber}{3}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
 \numberwithin{equation}{section}
 
 \input{sections/app_corpus}

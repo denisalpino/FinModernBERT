@@ -1,19 +1,38 @@
 \section{\method{LoRA-DAPT} Configuration and Hyperparameter Sensitivity}
 \label{app:dapt}
 
-This appendix lists the full-scale configuration omitted from \Cref{sec:dapt}, the full-epoch validation MLM curve (\Cref{fig:dapt_curve}), and the pilot hyperparameter sweeps used to select the optimization settings (\Cref{app:dapt_sweeps}).
+\begin{figure*}[!t]
+  \centering
+  \begin{subfigure}[t]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/dapt_lr_sweep}
+    \caption{LR sweep ($\eta$).}
+    \label{fig:dapt_lr_sweep}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[t]{0.45\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/dapt_rank_sweep}
+    \caption{Rank sweep ($r$).}
+    \label{fig:dapt_rank_sweep}
+  \end{subfigure}
+  \caption{Pilot hyperparameter ablations for all-linear \method{LoRA-DAPT} on the 5\% chronological window slice.}
+  \label{fig:dapt_sweeps}
+\end{figure*}
+
+This appendix lists the full-scale configuration omitted from \Cref{sec:dapt}, the full-epoch validation MLM curve (\Cref{fig:dapt_curve}), and the pilot hyperparameter sweeps used to select the optimization settings (\Cref{fig:dapt_sweeps}).
 
 \paragraph{Full-Scale Configuration.}
 \Cref{tab:dapt_config} summarizes the single-epoch all-linear \method{LoRA-DAPT} setup for \model{FinModernBERT-\allowbreak base}. Training uses dynamic masking over $p_{\mathrm{mask}} = 0.15$ corrupted tokens (80/10/10 policy~\citep{devlin2019bert}) with a NaN guard guaranteeing $\ge 1$ masked token per sequence, while validation evaluates deterministic pre-generated masks on chronological \texttt{Valid} slices (128 monitoring / 512 final windows) for exact checkpoint comparability. Full-epoch validation MLM cross-entropy is shown in \Cref{fig:dapt_curve}.
 
-\begin{table}[!htbp]
+\begin{table}[!t]
   \centering
-  \small
-  \setlength{\tabcolsep}{5pt}
-  \renewcommand{\arraystretch}{1.12}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \renewcommand{\arraystretch}{1.08}
   \caption{Full-scale configuration for \model{FinModernBERT-base} (single-epoch all-linear \method{LoRA-DAPT}).}
   \label{tab:dapt_config}
-  \begin{tabularx}{\linewidth}{@{} l X @{}}
+  \begin{tabularx}{\columnwidth}{@{} l L @{}}
     \toprule
     \textbf{Component} & \textbf{Specification} \\
     \midrule
@@ -28,9 +47,9 @@ This appendix lists the full-scale configuration omitted from \Cref{sec:dapt}, t
   \end{tabularx}
 \end{table}
 
-\begin{figure}[!htbp]
+\begin{figure}[!t]
   \centering
-  \includegraphics[width=0.60\linewidth]{figures/dapt}
+  \includegraphics[width=\columnwidth]{figures/dapt}
   \caption{Validation MLM cross-entropy during single-epoch \method{LoRA-DAPT} ($r{=}32$, $\eta{=}5{\times}10^{-4}$, 1$\times$ RTX~5070~Ti).}
   \label{fig:dapt_curve}
 \end{figure}
@@ -42,25 +61,3 @@ To validate our all-linear \method{LoRA-DAPT} optimization settings without runn
   \item \textbf{Peak learning rate ($\eta$).} The multiplicative $BA$ parameterization benefits from an elevated peak learning rate relative to full fine-tuning: $\eta = 5{\times}10^{-4}$ converges fastest and reaches the lowest validation MLM loss without training instability (\Cref{fig:dapt_sweeps}a).
   \item \textbf{Adapter rank ($r$).} Rank $r = 32$ hits the accuracy--footprint sweet spot across all 88 linear projections, whereas doubling capacity to $r = 64$ offers diminishing validation returns at $2\times$ adapter parameter count (\Cref{fig:dapt_sweeps}b).
 \end{enumerate}
-
-\begin{figure}[!htbp]
-  \centering
-  \begin{subfigure}[t]{0.48\linewidth}
-    \centering
-    % TODO: подставьте ваш исходный путь к файлу графика LR sweep
-    \includegraphics[width=\linewidth]{figures/dapt_lr_sweep}
-    \caption{LR sweep ($\eta$).}
-    \label{fig:dapt_lr_sweep}
-  \end{subfigure}
-  \hfill
-  \begin{subfigure}[t]{0.48\linewidth}
-    \centering
-    % TODO: подставьте ваш исходный путь к файлу графика Rank sweep
-    \includegraphics[width=\linewidth]{figures/dapt_rank_sweep}
-    \caption{Rank sweep ($r$).}
-    \label{fig:dapt_rank_sweep}
-  \end{subfigure}
-  \caption{Pilot hyperparameter ablations for all-linear \method{LoRA-DAPT} on the 5\% chronological window slice.}
-  \label{fig:dapt_sweeps}
-\end{figure}
-\FloatBarrier

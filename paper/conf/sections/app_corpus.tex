@@ -6,7 +6,7 @@ This appendix documents the source evaluation, acquisition schema, streaming cle
 \paragraph{Source Platform Evaluation and Acquisition.}
 \Cref{tab:source_comparison} compares the seven English financial platforms assessed prior to constructing the single-corpus archive. A decoupled two-phase asynchronous collector traversed the Yahoo Finance calendar sitemap (\textbf{1,360,761} on-domain URLs) over September~1, 2023--March~18, 2025 and parsed \textbf{1,304,717 articles} (95.9\%, \SI{15.4}{\giga\byte} CSV / \SI{8.6}{\giga\byte} Parquet) under a six-field schema (\texttt{title}, \texttt{source}, \texttt{datetime}, \texttt{assets}, \texttt{text}, \texttt{url}), skipping paywalls and external redirects. Directly on the DOM tree, expandable \textit{read-more} blocks are concatenated while figures, ads, and HTML tables are stripped; removing tables sharpens prose quality at the expense of tabular QA exposure (see Limitations).
 
-\begin{table}[!htbp]
+\begin{table*}[!t]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{5pt}
@@ -25,12 +25,12 @@ Google Finance & Unified entry point for financial news & Lacks a structured mec
 \oursrow \textbf{Yahoo Finance} & \textbf{Uniform HTML schema, broad publisher mix (Reuters, AP, analysis, wires), historical archive} & \textbf{Requires a dedicated two-phase extraction pipeline} \\
 \bottomrule
 \end{tabularx}
-\end{table}
+\end{table*}
 
 \paragraph{Streaming Cleaning Cascade and Two-Stage Deduplication.}
 \Cref{tab:cleaning_pipeline} details the six-step lazy streaming cascade implemented in \texttt{Polars} (Stage~1), which drops only \textbf{2.86\%} of records while shrinking disk footprint by \textbf{61.7\%} in CSV (\SI{15.4}{\giga\byte} $\to$ \SI{5.9}{\giga\byte}) and \textbf{76.7\%} in Parquet (\SI{8.6}{\giga\byte} $\to$ \SI{2.0}{\giga\byte}). \Cref{fig:wordclouds} illustrates the removal of promotional and legal-disclaimer tokens. Exploratory clustering before and after Stage~1 showed that internal cluster-separation scores \textit{decreased} after cleaning because raw clusters relied on spurious publisher signatures (\textit{Simply Wall St.}, \textit{Zacks}) and identical legal disclaimers rather than financial semantics. A subsequent Stage~2 defensive pass prior to DAPT decoded residual HTML entities, stripped stray tags/control characters, enforced an 80-character floor, and SHA-1-deduplicated (removing 56 additional records, including 20 hidden exact duplicates), fixing the corpus at \textbf{1,267,360 unique documents} ($\sim$1.5B tokens).
 
-\begin{table}[!htbp]
+\begin{table*}[!t]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{5pt}
@@ -48,18 +48,18 @@ Google Finance & Unified entry point for financial news & Lacks a structured mec
 6. Typing \& dedup. & UTC + exact text & Casts \texttt{datetime} to strict UTC and removes exact duplicates by \texttt{text} \\
 \bottomrule
 \end{tabularx}
-\end{table}
+\end{table*}
 
-\begin{figure}[!htbp]
+\begin{figure*}[!t]
     \centering
-    \begin{subfigure}[b]{0.48\textwidth}
+    \begin{subfigure}[b]{0.43\textwidth}
         \centering
         \includegraphics[width=\textwidth]{figures/wordcloud.png}
         \caption{Raw extracted corpus}
         \label{fig:wordcloud_raw}
     \end{subfigure}
     \hfill
-    \begin{subfigure}[b]{0.48\textwidth}
+    \begin{subfigure}[b]{0.43\textwidth}
         \centering
         \includegraphics[width=\textwidth]{figures/prep_wordcloud.png}
         \caption{After streaming cleaning}
@@ -67,7 +67,7 @@ Google Finance & Unified entry point for financial news & Lacks a structured mec
     \end{subfigure}
     \caption{Corpus word clouds before and after Stage~1 streaming cleaning, illustrating removal of dominant marketing, publisher, and legal-disclaimer tokens.}
     \label{fig:wordclouds}
-\end{figure}
+\end{figure*}
 
 \paragraph{Exploratory Statistics and Chronological Splits.}
 \Cref{fig:corpus_eda} summarizes temporal volume, tail-edited timestamps, publisher concentration, and ticker coverage:
@@ -75,30 +75,30 @@ Google Finance & Unified entry point for financial news & Lacks a structured mec
 (2)~wire services and semi-automated aggregators (\textit{GlobeNewswire}, \textit{Zacks}, \textit{Simply Wall St.}, \textit{PR Newswire}, \textit{Business Wire}) represent 69.2\% of documents but roughly 50\% of tokens because authored outlets (\textit{Reuters}, \textit{AP Finance}) are much longer; and
 (3)~broad indices (S\&P~500, Dow Jones, Russell~2000) and large-cap technology equities lead tagged assets, while 44.2\% of records carry empty header \texttt{assets} fields. \Cref{tab:corpus_splits} lists the exact UTC split boundaries and pre-tokenized 4,096-token window counts (128-token overlap, stride 3,966; +1.96\% over document count, median 780 tokens, 90th percentile 1,875, with $\sim$98\% fitting intact).
 
-\begin{figure}[!htbp]
+\begin{figure*}[!t]
     \centering
-    \begin{subfigure}[b]{0.48\textwidth}
+    \begin{subfigure}[b]{0.43\textwidth}
         \centering
         \includegraphics[width=\textwidth]{figures/articles_dist_by_dates.png}
         \caption{Daily publication volume}
         \label{fig:dist_by_dates}
     \end{subfigure}
     \hfill
-    \begin{subfigure}[b]{0.48\textwidth}
+    \begin{subfigure}[b]{0.43\textwidth}
         \centering
         \includegraphics[width=\textwidth]{figures/articles_dist_by_dates_tail.png}
         \caption{Tail timestamps from post-hoc edits}
         \label{fig:dist_by_dates_tail}
     \end{subfigure}
-    \vspace{0.5em}
-    \begin{subfigure}[b]{0.48\textwidth}
+    \vspace{0.25em}
+    \begin{subfigure}[b]{0.43\textwidth}
         \centering
         \includegraphics[width=\textwidth]{figures/top30_sources.png}
         \caption{Top-30 publishers by article count}
         \label{fig:dist_sources}
     \end{subfigure}
     \hfill
-    \begin{subfigure}[b]{0.48\textwidth}
+    \begin{subfigure}[b]{0.43\textwidth}
         \centering
         \includegraphics[width=\textwidth]{figures/top30_tickers.png}
         \caption{Top-30 associated tickers}
@@ -106,9 +106,9 @@ Google Finance & Unified entry point for financial news & Lacks a structured mec
     \end{subfigure}
     \caption{Global exploratory statistics of the Yahoo Finance News corpus.}
     \label{fig:corpus_eda}
-\end{figure}
+\end{figure*}
 
-\begin{table}[!htbp]
+\begin{table*}[!t]
 \centering
 \footnotesize
 \setlength{\tabcolsep}{5pt}
@@ -129,11 +129,10 @@ Google Finance & Unified entry point for financial news & Lacks a structured mec
 \begin{minipage}{\textwidth}
 \scriptsize $^{\ast}$Size of the pre-tokenized Parquet window cache (integer token IDs); the cleaned text Parquet occupies \SI{2.0}{\giga\byte}.
 \end{minipage}
-\end{table}
+\end{table*}
 
 \paragraph{Licensing, Ethics, and Release Protocol.}
 Collection and release obey three governance rules:
 (1)~\textbf{paywall exclusion and PII mitigation}---premium-gated pages were skipped and streaming rules stripped contact blocks, e-mails, and URLs;
 (2)~\textbf{documented scope biases}---English-language markets tilted toward U.S.\ equities and technology over 2023--2025; and
 (3)~\textbf{open academic release}---the cleaned dataset, metadata schema, chronological split boundaries, cleaning rules, and tokenization scripts are released for non-commercial academic research subject to originating publishers' terms.
-\FloatBarrier
